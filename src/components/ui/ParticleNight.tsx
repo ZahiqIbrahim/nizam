@@ -344,7 +344,7 @@ export default function ParticleNight({
   }, [progress]);
   return (
     <div className="sky fixed inset-0 pointer-events-none" aria-hidden>
-      <img ref={base} src="/night.jpg" alt="" />
+      <img ref={base} src={import.meta.env.BASE_URL + "night.jpg"} alt="" />
       <canvas ref={canvas} />
     </div>
   );
