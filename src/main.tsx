@@ -1,3 +1,4 @@
+import ParticleHands from "@/components/ui/ParticleHands";
 import { useSpirit } from "@/components/ui/useSpirit";
 import FrostedWordmark from "@/components/ui/FrostedWordmark";
 import { createRoot } from "react-dom/client";
@@ -80,6 +81,7 @@ function Emblem() {
 function App() {
   const progress = useRef(0);
   const spirit = useSpirit();
+  const updateHands = useRef<(progress: number) => void>(() => {});
   const [active, setActive] = useState(0);
   const [menu, setMenu] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -155,6 +157,7 @@ function App() {
           ? "translateX(" + offset + "vw)"
           : `perspective(100vh) translate3d(${offset}vw, 0, ${depth}vh) rotateY(${turn}deg)`;
       });
+      updateHands.current(value - services.length);
       spirit.draw(value, reduced.matches);
     }
     function layout() {
@@ -244,6 +247,7 @@ function App() {
           </div>
         </div>
       )}
+      <ParticleHands onProgress={updateHands} />
       <canvas ref={spirit.canvas} className="spirit" aria-hidden />
       <main>
         {ids.map((id, i) => (
