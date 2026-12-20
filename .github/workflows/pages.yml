@@ -34,7 +34,7 @@ jobs:
         run: npm ci
 
       - name: Build the site
-        run: npm run build -- --base="${PAGES_BASE_PATH:-/}"
+        run: npm run build -- --base="${PAGES_BASE_PATH%/}/"
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           VITE_CONTACT_EMAIL: ${{ vars.VITE_CONTACT_EMAIL }}
