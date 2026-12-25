@@ -53,7 +53,7 @@ export default function ParticleHands({
     const ctx = el.getContext("2d")!;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const controller = new AbortController();
-    let points = new Uint16Array(0);
+    let points = new Float32Array(0);
     let paths = createPaths(0);
     // Each particle has its own displacement and velocity relative to the hand.
     let motion = new Float32Array(0);
@@ -82,10 +82,10 @@ export default function ParticleHands({
     sprite.width = sprite.height = 32;
     const brush = sprite.getContext("2d")!;
     const glow = brush.createRadialGradient(16, 16, 0, 16, 16, 16);
-    glow.addColorStop(0, "white");
-    glow.addColorStop(0.26, "#f4f9ff");
-    glow.addColorStop(0.48, "#dcecff88");
-    glow.addColorStop(1, "#dcecff00");
+    glow.addColorStop(0, "#e4bdff");
+    glow.addColorStop(0.26, "#b979fd");
+    glow.addColorStop(0.48, "#8d4cff88");
+    glow.addColorStop(1, "#5534e100");
     brush.fillStyle = glow;
     brush.fillRect(0, 0, 32, 32);
 
@@ -224,8 +224,16 @@ export default function ParticleHands({
       })
       .then((data) => {
         if (!controller.signal.aborted) {
-          points = new Uint16Array(data);
+          points = new Float32Array(new Uint16Array(data));
           paths = createPaths(points.length / 3);
+          // Break up the robot's sampled rows, even once the scatter settles.
+          // Seeded offsets keep the same fine grain when returning to the hands.
+          for (let j = 0; j < points.length; j += 3) {
+            if (points[j] >= 600) continue;
+            const path = paths[j / 3];
+            points[j] += path.offsetX / 11;
+            points[j + 1] += path.offsetY / 9;
+          }
           motion = new Float32Array((points.length / 3) * 4);
           update();
         }

@@ -38,7 +38,7 @@ void main(){
     float reach=pitch*(.38+.42*fract(seed*53.79));
     world.xy+=reach*drift/focal;
     color.rgb*=.84+.58*crest;
-    color.rgb+=vec3(.09,.12,.16)*crest;
+    color.rgb+=vec3(.14,.09,.18)*crest;
     size=pitch*(.29+.49*seed)*(1.+.15*crest);
   }else{
     // A second volume of drifting lights passes the camera.
@@ -129,11 +129,12 @@ function samples(img: HTMLImageElement, width: number, height: number) {
       g = pixels[i * 4 + 1] / 255,
       b = pixels[i * 4 + 2] / 255;
     const warm = Math.min(1, Math.max(0, (r - b + 0.015) * 5));
-    // Gold stars sit nearer than the blue sky and distant shadows.
+    // Gold stars sit nearer than the violet sky and distant shadows.
     data[j + 2] = -(1.17 - 0.24 * g - 0.065 * warm + 0.085 * (rand() - 0.5));
     const light = 0.68 + rand() * 0.73;
-    data[j + 3] = light * (r * r * 1.55 + warm * 0.62);
-    data[j + 4] = light * (g * 1.32 + warm * 0.05);
+    const violet = (1 - warm) * g;
+    data[j + 3] = light * (r * r * 1.55 + warm * 0.62 + violet * 1.18);
+    data[j + 4] = light * (g * 1.32 + warm * 0.05 - violet * 0.68);
     data[j + 5] = light * b * (1.57 - warm * 0.96);
     data[j + 6] = rand();
     // Concentrate extra points along the painting's bright strokes and rims.
@@ -157,8 +158,8 @@ function samples(img: HTMLImageElement, width: number, height: number) {
         (rand() - 0.5) * width,
         (rand() - 0.5) * height,
         rand(),
-        gold ? 1 : 0.71,
-        gold ? 0.8 : 0.87,
+        gold ? 1 : 0.86,
+        gold ? 0.8 : 0.67,
         gold ? 0.39 : 1,
         rand(),
       ],

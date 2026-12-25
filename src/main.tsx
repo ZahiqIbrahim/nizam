@@ -1,6 +1,6 @@
 import ParticleHands from "@/components/ui/ParticleHands";
 import { useSpirit } from "@/components/ui/useSpirit";
-import FrostedWordmark from "@/components/ui/FrostedWordmark";
+import HeroWordmark from "@/components/ui/HeroWordmark";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState, useRef } from "react";
 import { ArrowUpRight, ChevronDown, Menu, X, Copy, Check } from "lucide-react";
@@ -81,6 +81,7 @@ function Emblem() {
 function App() {
   const progress = useRef(0);
   const spirit = useSpirit();
+  const updateTitle = useRef<(value: number) => void>(() => {});
   const updateHands = useRef<(progress: number) => void>(() => {});
   const [active, setActive] = useState(0);
   const [menu, setMenu] = useState(false);
@@ -104,6 +105,7 @@ function App() {
       document.querySelectorAll<HTMLElement>("article"),
     );
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const sky = document.querySelector<HTMLElement>(".sky")!;
     function update() {
       const value = Math.max(
         0,
@@ -116,6 +118,11 @@ function App() {
       const current = Math.round(value);
       setActive(current);
       progress.current = reduced.matches ? 0 : value;
+      updateTitle.current(progress.current);
+      const reveal = reduced.matches
+        ? Number(current > 0)
+        : Math.min(1, Math.max(0, (value - 0.27) / 0.42));
+      sky.style.opacity = String(0.09 + 0.91 * reveal);
       const wide = innerWidth > 760;
       // Only opposite-side titles can share the screen without colliding.
       const shared = wide && value >= 1 && value <= 4;
@@ -123,15 +130,18 @@ function App() {
         const delta = i - value;
         const side = i === 0 || i === 5 ? 0 : i % 2 ? -1 : 1;
         // Each title sits on a plane facing the moving camera.
-        const depth = -delta * (delta < 0 ? 56 : 102);
+        const depth = -delta * (i === 0 ? 20 : delta < 0 ? 56 : 102);
         const turn = wide ? side * delta * 14 : 0;
-        const fadeEnd = shared
-          ? delta < 0
-            ? 0.64
-            : 0.79
-          : delta < 0
-            ? 0.42
-            : 0.58;
+        const fadeEnd =
+          i === 0
+            ? 0.43
+            : shared
+              ? delta < 0
+                ? 0.64
+                : 0.79
+              : delta < 0
+                ? 0.42
+                : 0.58;
         const offset = side * (wide ? 20 : 0);
         panel.style.setProperty(
           "--light",
@@ -143,7 +153,13 @@ function App() {
         panel.style.opacity = String(
           reduced.matches
             ? Number(i === current)
-            : Math.min(1, Math.max(0, (fadeEnd - Math.abs(delta)) / 0.32)),
+            : Math.min(
+                1,
+                Math.max(
+                  0,
+                  (fadeEnd - Math.abs(delta)) / (i === 0 ? 0.15 : 0.32),
+                ),
+              ),
         );
         panel.style.setProperty(
           "--details",
@@ -255,7 +271,7 @@ function App() {
             <article className="fixed inset-0 flex flex-col justify-center items-center">
               {i === 0 ? (
                 <>
-                  <FrostedWordmark />
+                  <HeroWordmark onProgress={updateTitle} />
                   <p className="tag">
                     Creative marketing. <em>Intelligent technology.</em>
                   </p>

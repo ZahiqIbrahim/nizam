@@ -1,4 +1,4 @@
-import { dotCenter } from "./FrostedWordmark";
+import { dotCenter } from "./HeroWordmark";
 import { useRef } from "react";
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
