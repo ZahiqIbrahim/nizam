@@ -52,7 +52,7 @@ article:not([inert]) button {
   object-fit: cover;
 }
 .sky img {
-  opacity: 0.35;
+  opacity: calc(0.35 * var(--painting, 1));
   filter: hue-rotate(65deg) saturate(1.25) contrast(1.2);
 }
 .sky:after {
@@ -372,7 +372,6 @@ article h2 em {
   width: 100%;
   height: 100%;
   opacity: 0;
-  background: linear-gradient(#020612f7, #020612ee, #020612fa);
 }
 #about article {
   padding-bottom: clamp(0px, 40vh - 160px, 25vh);

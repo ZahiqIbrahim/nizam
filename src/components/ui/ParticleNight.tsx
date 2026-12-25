@@ -6,7 +6,7 @@ attribute vec4 tint;
 uniform vec2 viewport;
 uniform float travel,time,scale,pitch,radius;
 uniform vec2 cursor, lag, eye;
-uniform float presence;
+uniform float presence, painting;
 varying vec4 color;
 varying float floating;
 void main(){
@@ -42,10 +42,12 @@ void main(){
     size=pitch*(.29+.49*seed)*(1.+.15*crest);
   }else{
     // A second volume of drifting lights passes the camera.
+    // Recycle lights behind the camera into the far side of the volume.
+    float shift=.26*smoothstep(4.,5.,travel);
     world=vec3((point.xy+19.*vec2(sin(phase+time*.32),cos(phase+time*.21))+3.*drift)/focal,
-               .08+fract(floating-time*.009));
+               .08+fract(floating-time*.009-shift)+shift);
     float z=world.z-cameraZ;
-    color.a=smoothstep(.065,.21,z)*(1.-smoothstep(.92,1.08,world.z))*(.76+.24*sin(phase+time*1.6));
+    color.a=smoothstep(.065,.21,z)*(1.-smoothstep(.92,1.08,world.z-shift))*(.76+.24*sin(phase+time*1.6));
     size=3.+seed*8.;
   }
   float depth=world.z-cameraZ;
@@ -74,6 +76,7 @@ void main(){
     color.rgb+=pressure*vec3(.51,.55,.62);
     size*=1.+.34*pressure;
   }
+  if(floating<0.) color.a*=painting;
   gl_PointSize=max(1.,size*scale*(floating<0.?3.3:1.8));
   gl_Position=vec4(p*vec2(2.,-2.)/viewport*depth,depth-.12,depth);
 }`;
@@ -169,6 +172,12 @@ function samples(img: HTMLImageElement, width: number, height: number) {
   return { data: data.subarray(0, end), pitch };
 }
 
+export function paintingOpacity(t: number) {
+  const reveal = Math.max(0, Math.min(1, (t - 0.27) / 0.42));
+  const hands = Math.max(0, Math.min(1, ((t - 4.15) * 3) / 0.85));
+  return 0.09 + 0.91 * reveal - 0.96 * hands;
+}
+
 export default function ParticleNight({
   progress,
 }: {
@@ -214,11 +223,11 @@ export default function ParticleNight({
       gl.enableVertexAttribArray(id);
       gl.vertexAttribPointer(id, size, gl.FLOAT, false, 28, offset);
     }
-    gl.clearColor(0.008, 0.026, 0.078, 1);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     const uniform = (key: string) => gl.getUniformLocation(program, key);
     const travel = uniform("travel"),
+      painting = uniform("painting"),
       time = uniform("time"),
       eye = uniform("eye"),
       cursor = uniform("cursor"),
@@ -309,7 +318,12 @@ export default function ParticleNight({
         ((amount * followX) / width) * 0.112,
         ((amount * followY) / height) * 0.068,
       );
-      gl!.uniform1f(travel, t);
+      // Dim only the painting behind the wordmark and the hands.
+      const opacity = paintingOpacity(t);
+      const intro = t < 1 ? 1 - opacity : 0;
+      gl!.uniform1f(painting, opacity);
+      gl!.clearColor(0.008 + 0.044 * intro, 0.026, 0.078 + 0.033 * intro, 1);
+      gl!.uniform1f(travel, reduced.matches ? 0 : t);
       gl!.uniform1f(time, reduced.matches ? 0 : now / 1000);
       gl!.clear(gl!.COLOR_BUFFER_BIT);
       gl!.drawArrays(gl!.POINTS, 0, count);

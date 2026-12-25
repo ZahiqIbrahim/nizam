@@ -4,7 +4,7 @@ import HeroWordmark from "@/components/ui/HeroWordmark";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState, useRef } from "react";
 import { ArrowUpRight, ChevronDown, Menu, X, Copy, Check } from "lucide-react";
-import ParticleNight from "@/components/ui/ParticleNight";
+import ParticleNight, { paintingOpacity } from "@/components/ui/ParticleNight";
 import "@fontsource-variable/manrope/index.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
@@ -117,12 +117,12 @@ function App() {
       );
       const current = Math.round(value);
       setActive(current);
-      progress.current = reduced.matches ? 0 : value;
-      updateTitle.current(progress.current);
-      const reveal = reduced.matches
-        ? Number(current > 0)
-        : Math.min(1, Math.max(0, (value - 0.27) / 0.42));
-      sky.style.opacity = String(0.09 + 0.91 * reveal);
+      progress.current = reduced.matches ? current : value;
+      updateTitle.current(reduced.matches ? 0 : value);
+      sky.style.setProperty(
+        "--painting",
+        String(paintingOpacity(progress.current)),
+      );
       const wide = innerWidth > 760;
       // Only opposite-side titles can share the screen without colliding.
       const shared = wide && value >= 1 && value <= 4;
