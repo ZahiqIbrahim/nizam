@@ -268,7 +268,7 @@ function App() {
       <main>
         {ids.map((id, i) => (
           <section key={id} id={id}>
-            <article className="fixed inset-0 flex flex-col justify-center items-center">
+            <article className={`fixed inset-0 flex flex-col justify-center items-center ${i > 0 && i < 5 ? `service-panel ${i % 2 ? "service-left" : "service-right"}` : ""}`}>
               {i === 0 ? (
                 <>
                   <HeroWordmark onProgress={updateTitle} />
@@ -299,7 +299,10 @@ function App() {
                     <br />
                     <em>{names[i].split(" ")[1]}</em>
                   </h2>
-                  <ul>
+                  <ul className="constellation">
+                    <svg className="constellation-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                      <path d="M14 14 L61 28 L36 48 L75 68 L23 86" />
+                    </svg>
                     {services[i - 1].slice(1).map((item) => (
                       <li key={item}>{item}</li>
                     ))}
