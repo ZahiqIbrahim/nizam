@@ -1,5 +1,5 @@
 import ParticleHands from "@/components/ui/ParticleHands";
-import { useSpirit } from "@/components/ui/useSpirit";
+import { spiritPosition, useSpirit } from "@/components/ui/useSpirit";
 import HeroWordmark from "@/components/ui/HeroWordmark";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState, useRef } from "react";
@@ -43,6 +43,157 @@ const services = [
     "AI Workflow Automation",
   ],
 ];
+// The first five stars carry labels. Smaller stars trace each figure's interior.
+const charts = [
+  {
+    // Pegasus-inspired tilted square with branching trails
+    stars: [
+      [23, 21],
+      [77, 16],
+      [12, 50],
+      [81, 71],
+      [29, 89],
+      [37, 40],
+      [65, 29],
+      [74, 54],
+      [48, 66],
+      [18, 35],
+      [45, 81],
+    ],
+    paths: [
+      [0, 5, 6, 1],
+      [5, 9, 2],
+      [6, 7, 8, 5],
+      [7, 3],
+      [8, 10, 4],
+    ],
+  },
+  {
+    // Great Bear
+    stars: [
+      [22, 20],
+      [77, 18],
+      [17, 52],
+      [80, 74],
+      [36, 91],
+      [46, 28],
+      [63, 44],
+      [43, 62],
+      [68, 61],
+    ],
+    paths: [
+      [0, 5, 6, 1],
+      [5, 2],
+      [5, 7, 6],
+      [7, 4],
+      [6, 8, 3],
+    ],
+  },
+  {
+    // Northern Cross
+    stars: [
+      [22, 17],
+      [78, 26],
+      [16, 51],
+      [76, 77],
+      [33, 92],
+      [48, 43],
+      [32, 30],
+      [62, 35],
+      [59, 60],
+      [46, 70],
+    ],
+    paths: [
+      [0, 6, 5, 8, 3],
+      [2, 5, 7, 1],
+      [5, 9, 4],
+    ],
+  },
+  {
+    // Lyre
+    stars: [
+      [25, 24],
+      [76, 15],
+      [13, 50],
+      [76, 75],
+      [30, 90],
+      [44, 35],
+      [58, 19],
+      [58, 61],
+      [81, 42],
+    ],
+    paths: [
+      [0, 6, 1, 5, 0],
+      [0, 2],
+      [5, 8, 3, 7, 5],
+      [7, 4],
+    ],
+  },
+];
+
+function Constellation({ index }: { index: number }) {
+  const { stars, paths } = charts[index];
+  const [lit, setLit] = useState<number | null>(null);
+  const release = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(release.current), []);
+  return (
+    <div className="constellation">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+        {paths.map((path, i) => (
+          <polyline
+            key={i}
+            pathLength="1"
+            points={path.map((n) => stars[n].join(",")).join(" ")}
+            style={{ animationDelay: i * 90 + "ms" }}
+          />
+        ))}
+        {lit !== null &&
+          paths.flatMap((path) =>
+            path.slice(1).map((end, i) => {
+              const start = path[i];
+              if (start !== lit && end !== lit) return null;
+              const n = start === lit ? end : start;
+              return (
+                <line
+                  key={lit + "-" + n}
+                  pathLength="1"
+                  x1={stars[lit][0]}
+                  y1={stars[lit][1]}
+                  x2={stars[n][0]}
+                  y2={stars[n][1]}
+                />
+              );
+            }),
+          )}
+      </svg>
+      <ul>
+        {stars.map(([x, y], i) => (
+          <li
+            key={i}
+            aria-hidden={i >= 5}
+            className={lit === i ? "lit" : undefined}
+            onPointerEnter={() => {
+              window.clearTimeout(release.current);
+              if (i < 5) setLit(i);
+            }}
+            onPointerLeave={(event) => {
+              if (event.pointerType === "touch") {
+                release.current = window.setTimeout(() => setLit(null), 850);
+              } else setLit(null);
+            }}
+            style={{
+              left: x + "%",
+              top: y + "%",
+              animationDelay: i * 48 + "ms",
+            }}
+          >
+            {i < 5 && <span>{services[index][i + 1]}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 const email = import.meta.env.VITE_CONTACT_EMAIL || "hello@nizam.example";
 const names = ["Home", ...services.map((s) => s[0]), "About"];
 const ids = names.map((n) => n.toLowerCase().replaceAll(" ", "-"));
@@ -116,6 +267,7 @@ function App() {
         ),
       );
       const current = Math.round(value);
+      const lightPosition = spiritPosition(value);
       setActive(current);
       progress.current = reduced.matches ? current : value;
       updateTitle.current(reduced.matches ? 0 : value);
@@ -145,9 +297,14 @@ function App() {
         const offset = side * (wide ? 20 : 0);
         panel.style.setProperty(
           "--light",
-          String(reduced.matches ? 0 : Math.max(0, 1 - Math.abs(delta) / 0.14)),
+          String(
+            reduced.matches
+              ? 0
+              : Math.max(0, 1 - Math.abs(i - lightPosition) / 0.14),
+          ),
         );
         panel.inert = i !== current;
+        panel.classList.toggle("chart-visible", Math.abs(delta) < 0.4);
         panel.style.visibility = Math.abs(delta) > 0.84 ? "hidden" : "visible";
         if (Math.abs(delta) > 0.84) return;
         panel.style.opacity = String(
@@ -268,7 +425,9 @@ function App() {
       <main>
         {ids.map((id, i) => (
           <section key={id} id={id}>
-            <article className={`fixed inset-0 flex flex-col justify-center items-center ${i > 0 && i < 5 ? `service-panel ${i % 2 ? "service-left" : "service-right"}` : ""}`}>
+            <article
+              className={`fixed inset-0 flex flex-col justify-center items-center ${i > 0 && i < 5 ? `service-panel ${i % 2 ? "service-left" : "service-right"}` : ""}`}
+            >
               {i === 0 ? (
                 <>
                   <HeroWordmark onProgress={updateTitle} />
@@ -299,14 +458,7 @@ function App() {
                     <br />
                     <em>{names[i].split(" ")[1]}</em>
                   </h2>
-                  <ul className="constellation">
-                    <svg className="constellation-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                      <path d="M14 14 L61 28 L36 48 L75 68 L23 86" />
-                    </svg>
-                    {services[i - 1].slice(1).map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
+                  <Constellation index={i - 1} />
                 </>
               )}
             </article>

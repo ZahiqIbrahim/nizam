@@ -4,6 +4,15 @@ import { useRef } from "react";
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 type Point = { x: number; y: number };
 
+// Reserve a short stretch of scroll on both sides of each heading.
+// The home dot still releases immediately on the first scroll.
+export function spiritPosition(value: number) {
+  const section = Math.floor(value);
+  const departure = section === 0 ? 0 : 0.14;
+  const t = clamp((value - section - departure) / (0.86 - departure));
+  return section + t * t * (3 - 2 * t);
+}
+
 // All positions, including the trail, are functions of scroll alone.
 export function useSpirit() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -39,10 +48,11 @@ export function useSpirit() {
       h = innerHeight;
     ctx.clearRect(0, 0, w, h);
     if (reduced) return;
-    const i = Math.min(Math.floor(value), targets.current.length - 2);
-    const t = value - i;
-    const energy = clamp((1 - t) / 0.14) * (i === 0 ? 1 : clamp(t / 0.14));
-    if (!energy) return;
+    const position = spiritPosition(value);
+    const i = Math.min(Math.floor(position), targets.current.length - 2);
+    const t = position - i;
+    const flight = clamp(Math.min(t, 1 - t) / 0.12);
+    const energy = i === 0 && t === 0 ? 1 : 0.78 + 0.22 * flight;
     const small = w <= 760;
     const size = Math.min(w, h);
     const dir = i % 2 ? 1 : -1;
@@ -55,15 +65,17 @@ export function useSpirit() {
           : index % 2
             ? -1
             : 1;
-      const scale = 1 / (1 + delta * (delta < 0 ? 0.56 : 1.02));
+      const scale =
+        1 / (1 + delta * (delta < 0 ? (index === 0 ? 0.2 : 0.56) : 1.02));
       return {
         x: w / 2 + (center.x + side * w * 0.2) * scale,
         y: h / 2 + center.y * scale,
       };
     }
     function curve(u: number) {
-      const a = anchor(i, i === 0 ? 0 : -u),
-        b = anchor(i + 1, 1 - u);
+      // The text keeps moving with the camera even while the light is held.
+      const a = anchor(i, i - value),
+        b = anchor(i + 1, i + 1 - value);
       const wave = Math.sin(Math.PI * u);
       const x = a.x + (b.x - a.x) * u;
       const y = a.y + (b.y - a.y) * u;
@@ -89,10 +101,10 @@ export function useSpirit() {
     const unit = Math.min(1.4, Math.max(0.72, size / 790));
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = energy * clamp(t / 0.12);
-    const tailLength = Math.min(0.185, t * 0.94) * (0.45 + 0.55 * energy);
+    ctx.globalAlpha = flight;
+    const tailLength = Math.min(0.185, t * 0.94, (1 - t) * 1.6);
     // Taper several curved filaments into the same core, with scattered sparks.
-    for (let k = 52; k > 0; k--) {
+    for (let k = flight > 0 ? 52 : 0; k > 0; k--) {
       const f = k / 52;
       const p = curve(t - tailLength * f);
       const spread = unit * (4 + f * 26);

@@ -7,8 +7,24 @@ uniform vec2 viewport;
 uniform float travel,time,scale,pitch,radius;
 uniform vec2 cursor, lag, eye;
 uniform float presence, painting;
+uniform vec4 chartLeft,chartRight;
+uniform vec2 clearing;
 varying vec4 color;
 varying float floating;
+void disperse(inout vec2 p, vec4 chart, float clearing, float seed, float phase){
+  // Push particles away from the chart in screen space. Varying the
+  // radius and tangential drift prevents a hard ring around the labels.
+  if(clearing>0.){
+    vec2 local=(p-chart.xy)/chart.zw;
+    float distance=length(local);
+    vec2 normal=distance>.001?local/distance:vec2(cos(phase),sin(phase));
+    float influence=1.-smoothstep(.72,1.65,distance);
+    float push=max(0.,.68+.78*fract(seed*71.)+.09*sin(phase+time*.35)-distance);
+    vec2 tangent=vec2(-normal.y,normal.x);
+    p+=chart.zw*clearing*influence*(normal*push+tangent*.17*sin(phase+time*.45));
+    color.a*=1.-.79*clearing*influence;
+  }
+}
 void main(){
   float seed=tint.a;
   float phase=seed*258.;
@@ -76,6 +92,8 @@ void main(){
     color.rgb+=pressure*vec3(.51,.55,.62);
     size*=1.+.34*pressure;
   }
+  disperse(p,chartLeft,clearing.x,seed,phase);
+  disperse(p,chartRight,clearing.y,seed,phase);
   if(floating<0.) color.a*=painting;
   gl_PointSize=max(1.,size*scale*(floating<0.?3.3:1.8));
   gl_Position=vec4(p*vec2(2.,-2.)/viewport*depth,depth-.12,depth);
@@ -227,6 +245,8 @@ export default function ParticleNight({
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     const uniform = (key: string) => gl.getUniformLocation(program, key);
     const travel = uniform("travel"),
+      chartBounds = [uniform("chartLeft"), uniform("chartRight")],
+      clearing = uniform("clearing"),
       painting = uniform("painting"),
       time = uniform("time"),
       eye = uniform("eye"),
@@ -240,6 +260,9 @@ export default function ParticleNight({
       followY = 0,
       inside = false,
       amount = 0;
+    const charts = document.querySelectorAll<HTMLElement>(".constellation");
+    const opening = [0, 0],
+      targetOpening = [0, 0];
     let count = 0,
       frame = 0,
       disposed = false,
@@ -291,12 +314,47 @@ export default function ParticleNight({
     function draw(now: number) {
       frame = requestAnimationFrame(draw);
       const t = progress.current;
-      const moving = inside
-        ? amount < 0.999 || Math.abs(x - followX) + Math.abs(y - followY) > 0.1
-        : amount > 0.001;
+      if (t !== prev) {
+        const section = Math.round(t);
+        const element = charts[section - 1];
+        const proximity = Math.max(
+          0,
+          Math.min(1, (0.47 - Math.abs(t - section)) / 0.27),
+        );
+        const side = section % 2;
+        targetOpening.fill(0);
+        targetOpening[side] = element
+          ? proximity * proximity * (3 - 2 * proximity)
+          : 0;
+        if (element && targetOpening[side] > 0) {
+          const box = element.getBoundingClientRect();
+          gl!.uniform4f(
+            chartBounds[side],
+            box.left + (box.width - width) / 2,
+            box.top + (box.height - height) / 2,
+            box.width * 0.57,
+            box.height * 0.59,
+          );
+        }
+      }
+      const moving =
+        opening.some((value, i) => value !== targetOpening[i]) ||
+        (inside
+          ? amount < 0.999 ||
+            Math.abs(x - followX) + Math.abs(y - followY) > 0.1
+          : amount > 0.001);
       if (t === prev && (reduced.matches || now - last < (moving ? 7 : 32)))
         return;
       const dt = Math.min(80, Math.max(0, now - last));
+      for (let i = 0; i < 2; i++) {
+        const delta = targetOpening[i] - opening[i];
+        const responseMs = delta > 0 ? 500 : 620;
+        opening[i] =
+          reduced.matches || Math.abs(delta) < 0.001
+            ? targetOpening[i]
+            : opening[i] + delta * (1 - Math.exp(-dt / responseMs));
+      }
+      gl!.uniform2f(clearing, opening[0], opening[1]);
       prev = t;
       last = now;
       const ease = 1 - Math.exp(-dt / 78);
