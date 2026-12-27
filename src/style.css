@@ -62,15 +62,85 @@ article:not([inert]) button {
     radial-gradient(ellipse 45% 39% at center, #100525ce 12%, transparent),
     radial-gradient(ellipse at center, transparent 42%, #0c021961);
 }
+:root {
+  --nav-top: clamp(16px, 3vh, 36px);
+  --nav-height: 68px;
+  --nav-width: min(1200px, 96vw);
+}
 header {
-  left: var(--edge);
-  right: var(--edge);
+  left: 50%;
+  transform: translateX(-50%);
+  top: var(--nav-top);
+  width: var(--nav-width);
+  height: var(--nav-height);
+  padding: 0 12px 0 27px;
+  border-radius: 999px;
+  background:
+    linear-gradient(115deg, #ffffff20, #ffffff07 42%, #ffffff16), #100f2033;
+  backdrop-filter: blur(4px) saturate(125%);
+  box-shadow:
+    inset 0 0 9px 2px #08041478,
+    inset 0 0 0 1px #ffffff29,
+    0 9px 26px #0802154d;
   z-index: 30;
   font-weight: 550;
   font-size: 15px;
 }
-header {
-  top: clamp(22px, 4.3vh, 58px);
+@supports (backdrop-filter: url("#nav-glass")) {
+  header {
+    backdrop-filter: url("#nav-glass") blur(1.8px) saturate(130%);
+  }
+}
+header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  --radius: calc(var(--nav-height) / 2);
+  /* Feather both sides of the highlight along the circular ends. */
+  --rim-stop:
+    transparent calc(var(--radius) - 2.4px),
+    #ffffffbd calc(var(--radius) - 1.1px), transparent var(--radius);
+  background: linear-gradient(
+    165deg,
+    #ad89ff 3%,
+    #ffffff99 15%,
+    #ffffff18 26%,
+    #ffffff12 74%,
+    #ffffff99 85%,
+    #ad89ff 97%
+  );
+  mask:
+    radial-gradient(circle at right, var(--rim-stop)) left / var(--radius) 100%
+      no-repeat,
+    radial-gradient(circle at left, var(--rim-stop)) right / var(--radius) 100%
+      no-repeat,
+    linear-gradient(
+        transparent,
+        #ffffffbd 1.1px,
+        transparent 2.4px,
+        transparent calc(100% - 2.4px),
+        #ffffffbd calc(100% - 1.1px),
+        transparent
+      )
+      center / calc(100% - var(--nav-height)) 100% no-repeat;
+}
+.nav-actions {
+  margin-left: auto;
+  gap: 14px;
+}
+header .talk {
+  height: 42px;
+  padding: 0 22px;
+  background: white;
+  color: #181628;
+  font-weight: 700;
+  font-size: 14px;
+}
+header .talk:hover {
+  background: #eeeafe;
+  border-color: white;
 }
 .word {
   display: inline-block;
@@ -93,17 +163,20 @@ header {
   background: url(/star.svg) center/contain no-repeat;
 }
 .brand .word {
-  font-size: 36px;
+  font-size: 30px;
   transform: translateY(-0.105em);
 }
-nav,
 .dropdown {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
 }
 nav {
-  gap: 3.1vw;
+  gap: 30px;
+  margin-left: 24px;
+  padding-left: 30px;
+  height: 28px;
+  border-left: 1px solid #fff5;
 }
 nav button,
 .talk {
@@ -113,15 +186,8 @@ nav button,
   gap: 6px;
   height: 46px;
 }
-.here:before {
-  content: "";
-  background: var(--gold);
-  position: absolute;
-  width: 6px;
-  height: 6px;
-  border-radius: 100%;
-  left: -14px;
-  box-shadow: 0 0 10px #ffde90;
+nav .here {
+  font-weight: 750;
 }
 .talk {
   border: 1px solid #fff9;
@@ -153,7 +219,8 @@ dialog {
   box-shadow: 0 15px 60px #01061455;
 }
 .dropdown {
-  top: calc(4.3vh + 60px);
+  top: calc(var(--nav-top) + var(--nav-height) + 10px);
+  left: calc(50% - var(--nav-width) / 2 + 275px);
   width: 300px;
   padding: 10px 22px;
 }
@@ -254,10 +321,20 @@ dialog::backdrop {
 @media (max-width: 760px) {
   :root {
     --edge: 6vw;
+    --nav-height: 56px;
+    --nav-top: 12px;
   }
   header {
-    top: 24px;
+    padding: 0 14px 0 18px;
     font-size: 14px;
+  }
+  .nav-actions {
+    gap: 2.5vw;
+  }
+  header .talk {
+    height: 35px;
+    padding: 0 3vw;
+    font-size: 13px;
   }
   nav {
     display: none;
@@ -267,11 +344,11 @@ dialog::backdrop {
     display: flex;
   }
   .dropdown {
-    top: 82px;
+    left: 50%;
     width: 88vw;
   }
   .brand .word {
-    font-size: 29px;
+    font-size: clamp(21px, 6.5vw, 29px);
   }
   .talk {
     height: 40px;
@@ -301,8 +378,9 @@ dialog::backdrop {
   }
 }
 @media (max-height: 570px) {
-  header {
-    top: 10px;
+  :root {
+    --nav-top: 8px;
+    --nav-height: 52px;
   }
   ul,
   .about {
@@ -317,8 +395,7 @@ dialog::backdrop {
     margin: 0;
   }
   .dropdown {
-    top: 60px;
-    max-height: 75vh;
+    max-height: calc(100dvh - 78px);
     overflow: auto;
   }
 }
@@ -347,206 +424,208 @@ article .talk,
 article .tag {
   opacity: var(--details, 1);
 }
-.constellation {
+
+.service-deck {
+  position: fixed;
+  opacity: 0;
+  touch-action: pinch-zoom;
+  --deck-x: 16vw;
+  --deck-y: 4vh;
+  left: 50%;
+  top: 50%;
+  width: min(30vw, 43dvh, 505px);
+  height: 84dvh;
+  transform: translate(-50%, -50%) scale(var(--zoom, 1))
+    translate(var(--deck-x), var(--deck-y));
+  container-type: inline-size;
+  text-shadow: none;
+  line-height: 1;
+}
+.service-deck ul {
   position: absolute;
-  left: 90%;
-  top: 52%;
-  transform: translate(-50%, -50%);
-  width: min(41vw, 720px);
-  height: min(60vh, 540px);
-  opacity: var(--details, 1);
-  isolation: isolate;
+  inset: -8% -60%;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent 4%, black 16% 84%, transparent 96%);
 }
-.service-right .constellation {
-  left: 10%;
-}
-.constellation svg {
+.service-deck ul::before,
+.service-deck ul::after {
+  content: "";
   position: absolute;
   inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  backdrop-filter: blur(1.2cqw);
+  mask-image: linear-gradient(black 12%, transparent 24% 76%, black 88%);
+}
+.service-deck ul::after {
+  backdrop-filter: blur(4cqw);
+  mask-image: linear-gradient(black 9%, transparent 22% 78%, black 91%);
+}
+.service-right + .service-deck {
+  --deck-x: -16vw;
+}
+.service-deck li {
+  --lag: 45ms;
+  position: absolute;
+  top: 50%;
+  left: 60cqw;
+  width: 100cqw;
+  pointer-events: auto;
+  height: 78cqw;
+  margin-top: -39cqw;
+}
+.service-deck li:is([data-slot="-2"], [data-slot="2"]) {
+  --lag: 90ms;
+}
+.service-deck li[inert] {
+  --lag: 135ms;
+  opacity: 0;
+  filter: blur(6cqw);
+}
+.service-deck li[data-slot="0"] {
+  --lag: 0ms;
+}
+.service-deck button {
+  position: relative;
+  isolation: isolate;
+  display: block;
   width: 100%;
   height: 100%;
-  fill: none;
-  stroke: var(--gold);
-  filter: drop-shadow(0 0 4px #ffb52e);
+  overflow: hidden;
+  border-radius: 7cqw;
+  background: linear-gradient(115deg, #332f43ed, #100e21e8 56%, #28213ce8);
+  color: #ddd7ff;
+  text-align: left;
+  box-shadow:
+    inset 0 0 0 1px #fff3,
+    0 3cqw 6cqw 0.5cqw #08031299;
 }
-.constellation polyline {
-  stroke-width: 0.25;
-  stroke-linejoin: round;
-  stroke-dasharray: 1 1;
-}
-.constellation ul {
-  font-size: clamp(14px, 1.26vw, 22px);
-  font-weight: 650;
-  line-height: 1.25;
-}
-.constellation li {
-  position: absolute;
-  width: 49%;
-  transform: translateX(-50%);
-}
-.constellation li::before,
-.constellation li::after {
+.service-deck button::before,
+.service-deck button::after {
   content: "";
   position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  z-index: -1;
+  border-radius: 5cqw;
 }
-.constellation li::before {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #fffcd0;
-  box-shadow:
-    0 0 5px 2px #fffcd0,
-    0 0 13px 5px var(--gold),
-    0 0 30px 9px #ffad00c9;
+.service-deck button::before {
+  inset: 4cqw;
+  background: linear-gradient(125deg, #5245a2, #302869 70%, #5c46b4);
+  box-shadow: inset 0 1px 1px #ffffff29;
 }
-.constellation li::after {
-  width: 28px;
-  height: 32px;
-  background: #fffcd0;
-  clip-path: polygon(
-    50% 0,
-    56% 42%,
-    100% 50%,
-    56% 56%,
-    50% 100%,
-    44% 56%,
-    0 50%,
-    44% 42%
-  );
+.service-deck button::after {
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 94% 35%, #fff3, transparent 28%),
+    linear-gradient(120deg, #ffffff14, transparent 40%);
 }
-.constellation li[aria-hidden="true"]::before {
-  width: 5px;
-  height: 5px;
-  box-shadow:
-    0 0 5px var(--gold),
-    0 0 11px 3px #ffad00;
+.service-deck [data-slot="0"] button {
+  transform: scale(1.07);
+  color: #fffaff;
+  background: linear-gradient(125deg, #5335b6, #9171ec);
 }
-.constellation li[aria-hidden="true"]::after {
-  display: none;
+.service-deck [data-slot="0"] button::before {
+  background: linear-gradient(145deg, #9276ea99, #5531b480);
 }
-.constellation span {
+.service-deck strong {
   position: absolute;
-  width: 100%;
-  left: 0;
-  top: 17px;
+  left: 8cqw;
+  top: 22cqw;
+  width: 84cqw;
+  font-size: 10.5cqw;
+  line-height: 0.99;
+  letter-spacing: -0.058em;
+  font-weight: 800;
   text-wrap: balance;
-  text-shadow:
-    0 1px 4px #040012,
-    0 0 9px #040012,
-    0 0 14px #040012;
 }
-.constellation li:nth-child(-n + 2) span {
-  top: auto;
-  bottom: 17px;
+.service-deck strong.long-title {
+  font-size: 8.7cqw;
 }
-.constellation li:nth-child(3) span {
-  left: 14%;
+.service-deck li:first-child[data-slot="0"] strong {
+  top: 10cqw;
 }
-.constellation li:nth-child(4) span {
-  left: -8%;
+.service-deck li[data-slot="-1"] strong {
+  top: 25cqw;
 }
-.chart-visible:not([inert]) .constellation li[aria-hidden="false"] {
-  pointer-events: auto;
+.service-deck li[data-slot="-1"] :is(.card-index, .card-rules) {
+  transform: translateY(-5cqw);
 }
-.constellation span::before {
-  content: "";
+.card-index {
   position: absolute;
-  inset: -10px 0;
+  bottom: 7cqw;
+  right: 8cqw;
+  font-size: 19cqw;
+  font-weight: 400;
+  letter-spacing: -0.075em;
 }
-.constellation .lit span {
-  color: var(--gold);
-  text-shadow:
-    0 0 10px #ffbe4077,
-    0 2px 5px #080319;
+.card-rules {
+  position: absolute;
+  left: 8cqw;
+  bottom: 9cqw;
+  width: 5cqw;
+  height: 12cqw;
+  border-left: 1.3cqw solid;
+  background: repeating-linear-gradient(
+      currentColor 0 2.3cqw,
+      transparent 2.3cqw 3.3cqw
+    )
+    right / 1.3cqw 100% no-repeat;
+  opacity: 0.65;
 }
-.constellation .lit::before {
-  box-shadow:
-    0 0 8px 4px #fffcd0,
-    0 0 23px 9px #ffbd36,
-    0 0 44px 15px #ffad0080;
-}
-.constellation line {
-  stroke: #fffcd0;
-  stroke-width: 0.45;
-  stroke-linecap: round;
-  stroke-dasharray: 1 1;
+.service-deck button:is(:focus-visible, :hover) {
+  outline: 1px solid #dcd0ff;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .constellation line {
-    animation: trace-stars 0.45s ease-out;
+  .service-deck :is(.card-index, .card-rules) {
+    transition: transform 0.94s cubic-bezier(0.38, 0, 0.32, 1) var(--lag);
   }
-  .constellation li::before,
-  .constellation li::after,
-  .constellation span {
+  .service-deck strong {
+    transition: top 0.94s cubic-bezier(0.38, 0, 0.32, 1) var(--lag);
+  }
+  .service-deck li {
     transition:
-      transform 0.32s ease,
-      box-shadow 0.32s ease,
-      color 0.25s ease,
-      text-shadow 0.25s ease;
+      transform 0.94s cubic-bezier(0.38, 0, 0.32, 1),
+      opacity 0.94s ease-in-out,
+      filter 0.94s ease-in-out;
+    transition-delay: var(--lag);
   }
-  .constellation .lit::after {
-    transform: translate(-50%, -50%) rotate(45deg) scale(1.4);
-  }
-  .constellation .lit span {
-    transform: translateY(-3px) scale(1.05);
-  }
-  .chart-visible polyline {
-    animation: trace-stars 0.75s ease-out backwards;
-  }
-  .chart-visible .constellation li {
-    animation: star-rise 0.55s ease-out backwards;
-  }
-}
-@keyframes trace-stars {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes star-rise {
-  from {
-    opacity: 0;
-    translate: 0 6px;
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
+  .service-deck button {
+    transition:
+      transform 0.85s ease-in-out,
+      box-shadow 0.85s ease-in-out,
+      outline-color 0.85s ease-in-out;
   }
 }
 @media (max-width: 760px) {
   .service-panel {
     justify-content: flex-start;
-    padding-top: 15vh;
+    padding-top: 13vh;
   }
   .service-panel h2 {
-    margin: 2vh 0;
-    font-size: min(13vw, 9vh);
+    margin: 1vh 0;
+    font-size: min(12vw, 8vh);
   }
-  .constellation,
-  .service-right .constellation {
-    left: 50%;
-    top: 67%;
-    width: min(86vw, 480px);
-    height: 43vh;
-  }
-  .constellation ul {
-    font-size: clamp(13px, 3.6vw, 16px);
+  .service-deck,
+  .service-right + .service-deck {
+    --deck-x: 0vw;
+    --deck-y: 13vh;
+    width: min(71vw, 32dvh);
+    height: 59dvh;
   }
 }
-@media (max-height: 500px) {
-  .constellation ul {
-    font-size: 12px;
+@media (max-width: 760px) and (orientation: landscape) {
+  .service-panel {
+    justify-content: center;
+    padding: 8vh 45vw 0 0;
   }
-  .constellation span {
-    top: 11px;
+  .service-panel h2 {
+    font-size: min(8vw, 11vh);
   }
-  .constellation li:nth-child(-n + 2) span {
-    bottom: 11px;
+  .service-deck,
+  .service-right + .service-deck {
+    --deck-x: 21vw;
+    --deck-y: 6vh;
+    width: min(34vw, 39dvh);
+    height: 78dvh;
   }
 }
 .spirit {

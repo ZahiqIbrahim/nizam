@@ -1,4 +1,5 @@
 import ParticleHands from "@/components/ui/ParticleHands";
+import NavGlass from "@/components/ui/NavGlass";
 import { spiritPosition, useSpirit } from "@/components/ui/useSpirit";
 import HeroWordmark from "@/components/ui/HeroWordmark";
 import { createRoot } from "react-dom/client";
@@ -10,192 +11,120 @@ import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
 
 const services = [
-  [
-    "Software Development",
-    "Website Development",
-    "Mobile App Development",
-    "Web Application Development",
-    "Custom Software & Tools",
-    "Business Automation",
-  ],
-  [
-    "Digital Marketing",
-    "Social Media Management",
-    "Social Media Growth",
-    "Paid Advertising",
-    "Product & Brand Promotion",
-    "Digital Marketing Strategy",
-  ],
-  [
-    "Content Production",
-    "Video Editing",
-    "Short-Form Content (Reels, Shorts)",
-    "Long-Form Content",
-    "Graphic Design & Carousel Posts",
-    "AI Content Creation",
-  ],
-  [
-    "AI Solutions",
-    "AI Integration",
-    "AI Agents & Chatbots",
-    "RAG & Knowledge Base Systems",
-    "Custom AI Systems",
-    "AI Workflow Automation",
-  ],
-];
-// The first five stars carry labels. Smaller stars trace each figure's interior.
-const charts = [
   {
-    // Pegasus-inspired tilted square with branching trails
-    stars: [
-      [23, 21],
-      [77, 16],
-      [12, 50],
-      [81, 71],
-      [29, 89],
-      [37, 40],
-      [65, 29],
-      [74, 54],
-      [48, 66],
-      [18, 35],
-      [45, 81],
-    ],
-    paths: [
-      [0, 5, 6, 1],
-      [5, 9, 2],
-      [6, 7, 8, 5],
-      [7, 3],
-      [8, 10, 4],
+    title: "Digital Marketing",
+    items: ["Social Media Management", "Brand Design"],
+  },
+  {
+    title: "Software Development",
+    items: [
+      "Website Development",
+      "Mobile App Development",
+      "Custom Software and Tools",
     ],
   },
   {
-    // Great Bear
-    stars: [
-      [22, 20],
-      [77, 18],
-      [17, 52],
-      [80, 74],
-      [36, 91],
-      [46, 28],
-      [63, 44],
-      [43, 62],
-      [68, 61],
-    ],
-    paths: [
-      [0, 5, 6, 1],
-      [5, 2],
-      [5, 7, 6],
-      [7, 4],
-      [6, 8, 3],
-    ],
+    title: "Content Production",
+    items: ["Graphic Designing", "Video Editing", "AI Content Creation"],
   },
   {
-    // Northern Cross
-    stars: [
-      [22, 17],
-      [78, 26],
-      [16, 51],
-      [76, 77],
-      [33, 92],
-      [48, 43],
-      [32, 30],
-      [62, 35],
-      [59, 60],
-      [46, 70],
-    ],
-    paths: [
-      [0, 6, 5, 8, 3],
-      [2, 5, 7, 1],
-      [5, 9, 4],
+    title: "AI Solutions",
+    items: [
+      "AI Integration",
+      "AI Business Automation",
+      "AI Agents and Chatbots",
+      "RAG and Knowledge Base Systems",
     ],
   },
-  {
-    // Lyre
-    stars: [
-      [25, 24],
-      [76, 15],
-      [13, 50],
-      [76, 75],
-      [30, 90],
-      [44, 35],
-      [58, 19],
-      [58, 61],
-      [81, 42],
-    ],
-    paths: [
-      [0, 6, 1, 5, 0],
-      [0, 2],
-      [5, 8, 3, 7, 5],
-      [7, 4],
-    ],
-  },
-];
+] as const;
 
-function Constellation({ index }: { index: number }) {
-  const { stars, paths } = charts[index];
-  const [lit, setLit] = useState<number | null>(null);
-  const release = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(release.current), []);
+function ServiceDeck({ index }: { index: number }) {
+  const { title, items } = services[index];
+  const count = items.length;
+  const [center, setCenter] = useState(Math.floor((count - 1) / 2));
+  const deck = useRef<HTMLDivElement>(null);
+  const touchY = useRef(0);
+  function step(direction: number) {
+    setCenter((current) =>
+      Math.max(0, Math.min(count - 1, current + direction)),
+    );
+  }
+  useEffect(() => {
+    const el = deck.current!;
+    let last = -Infinity;
+    let accumulated = 0;
+    function wheel(event: WheelEvent) {
+      if (event.ctrlKey || !event.deltaY) return;
+      event.preventDefault();
+      const now = performance.now();
+      if (now - last < 580) return;
+      accumulated += event.deltaY * (event.deltaMode === 0 ? 1 : 32);
+      if (Math.abs(accumulated) < 24) return;
+      const direction = Math.sign(accumulated);
+      step(direction);
+      accumulated = 0;
+      last = now;
+    }
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, [count]);
   return (
-    <div className="constellation">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-        {paths.map((path, i) => (
-          <polyline
-            key={i}
-            pathLength="1"
-            points={path.map((n) => stars[n].join(",")).join(" ")}
-            style={{ animationDelay: i * 90 + "ms" }}
-          />
-        ))}
-        {lit !== null &&
-          paths.flatMap((path) =>
-            path.slice(1).map((end, i) => {
-              const start = path[i];
-              if (start !== lit && end !== lit) return null;
-              const n = start === lit ? end : start;
-              return (
-                <line
-                  key={lit + "-" + n}
-                  pathLength="1"
-                  x1={stars[lit][0]}
-                  y1={stars[lit][1]}
-                  x2={stars[n][0]}
-                  y2={stars[n][1]}
-                />
-              );
-            }),
-          )}
-      </svg>
-      <ul>
-        {stars.map(([x, y], i) => (
-          <li
-            key={i}
-            aria-hidden={i >= 5}
-            className={lit === i ? "lit" : undefined}
-            onPointerEnter={() => {
-              window.clearTimeout(release.current);
-              if (i < 5) setLit(i);
-            }}
-            onPointerLeave={(event) => {
-              if (event.pointerType === "touch") {
-                release.current = window.setTimeout(() => setLit(null), 850);
-              } else setLit(null);
-            }}
-            style={{
-              left: x + "%",
-              top: y + "%",
-              animationDelay: i * 48 + "ms",
-            }}
-          >
-            {i < 5 && <span>{services[index][i + 1]}</span>}
-          </li>
-        ))}
+    <div
+      ref={deck}
+      className="service-deck"
+      onTouchStart={(e) => {
+        touchY.current = e.touches[0].clientY;
+      }}
+      onTouchEnd={(e) => {
+        const dy = touchY.current - e.changedTouches[0].clientY;
+        if (Math.abs(dy) > 25) step(Math.sign(dy));
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+        e.preventDefault();
+        step(e.key === "ArrowDown" ? 1 : -1);
+        requestAnimationFrame(() =>
+          deck.current
+            ?.querySelector<HTMLButtonElement>('[data-slot="0"] button')
+            ?.focus({ preventScroll: true }),
+        );
+      }}
+    >
+      <ul aria-label={title}>
+        {items.map((name, i) => {
+          const slot = i - center;
+          return (
+            <li
+              key={name}
+              inert={Math.abs(slot) > 2}
+              data-slot={slot}
+              style={{
+                transform: `translateY(${slot * 80}%)`,
+                zIndex: count - Math.abs(slot),
+              }}
+            >
+              <button
+                type="button"
+                aria-pressed={slot === 0}
+                onClick={() => step(slot || 1)}
+              >
+                <strong className={name.length > 26 ? "long-title" : undefined}>
+                  {name}
+                </strong>
+                <span className="card-index" aria-hidden>
+                  0{i + 1}
+                </span>
+                <span className="card-rules" aria-hidden />
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
 }
 const email = import.meta.env.VITE_CONTACT_EMAIL || "hello@nizam.example";
-const names = ["Home", ...services.map((s) => s[0]), "About"];
+const names = ["Home", ...services.map((s) => s.title), "About"];
 const ids = names.map((n) => n.toLowerCase().replaceAll(" ", "-"));
 function Wordmark() {
   return (
@@ -276,24 +205,13 @@ function App() {
         String(paintingOpacity(progress.current)),
       );
       const wide = innerWidth > 760;
-      // Only opposite-side titles can share the screen without colliding.
-      const shared = wide && value >= 1 && value <= 4;
       panels.forEach((panel, i) => {
         const delta = i - value;
         const side = i === 0 || i === 5 ? 0 : i % 2 ? -1 : 1;
         // Each title sits on a plane facing the moving camera.
         const depth = -delta * (i === 0 ? 20 : delta < 0 ? 56 : 102);
         const turn = wide ? side * delta * 14 : 0;
-        const fadeEnd =
-          i === 0
-            ? 0.43
-            : shared
-              ? delta < 0
-                ? 0.64
-                : 0.79
-              : delta < 0
-                ? 0.42
-                : 0.58;
+        const fadeEnd = i === 0 ? 0.43 : delta < 0 ? 0.52 : 0.63;
         const offset = side * (wide ? 20 : 0);
         panel.style.setProperty(
           "--light",
@@ -304,20 +222,24 @@ function App() {
           ),
         );
         panel.inert = i !== current;
-        panel.classList.toggle("chart-visible", Math.abs(delta) < 0.4);
+        const deck = panel.nextElementSibling as HTMLElement | null;
+        const fade = Math.max(
+          0,
+          Math.min(1, (fadeEnd - Math.abs(delta)) / (i === 0 ? 0.15 : 0.42)),
+        );
+        const opacity = reduced.matches
+          ? Number(i === current)
+          : fade * fade * (3 - 2 * fade);
+        if (deck) {
+          // Project both halves of the section from the same vanishing point.
+          const scale = reduced.matches || !opacity ? 1 : 100 / (100 - depth);
+          deck.style.setProperty("--zoom", String(scale));
+          deck.style.opacity = String(opacity);
+          deck.inert = opacity < 0.9;
+        }
         panel.style.visibility = Math.abs(delta) > 0.84 ? "hidden" : "visible";
         if (Math.abs(delta) > 0.84) return;
-        panel.style.opacity = String(
-          reduced.matches
-            ? Number(i === current)
-            : Math.min(
-                1,
-                Math.max(
-                  0,
-                  (fadeEnd - Math.abs(delta)) / (i === 0 ? 0.15 : 0.32),
-                ),
-              ),
-        );
+        panel.style.opacity = String(opacity);
         panel.style.setProperty(
           "--details",
           String(
@@ -368,6 +290,7 @@ function App() {
     <>
       <ParticleNight progress={progress} />
       <header className="fixed flex items-center justify-between">
+        <NavGlass />
         <button
           className="brand flex items-center"
           aria-label="Nizam home"
@@ -390,9 +313,9 @@ function App() {
             About
           </button>
         </nav>
-        <div className="flex items-center gap-4">
+        <div className="nav-actions flex items-center">
           <button className="talk" onClick={contact}>
-            Let’s talk <ArrowUpRight size={18} />
+            Let’s talk
           </button>
           <button
             className="mobile"
@@ -451,17 +374,14 @@ function App() {
                   </button>
                 </>
               ) : (
-                <>
-                  <small>Service &nbsp; 0{i} / 04</small>
-                  <h2>
-                    {names[i].split(" ")[0]}
-                    <br />
-                    <em>{names[i].split(" ")[1]}</em>
-                  </h2>
-                  <Constellation index={i - 1} />
-                </>
+                <h2>
+                  {names[i].split(" ")[0]}
+                  <br />
+                  <em>{names[i].split(" ")[1]}</em>
+                </h2>
               )}
             </article>
+            {i > 0 && i <= services.length && <ServiceDeck index={i - 1} />}
           </section>
         ))}
       </main>
