@@ -28,9 +28,9 @@ return {ticks,draws:draws.length,points:draws[0]?.[1],ms:performance.now()-start
 await p.mouse.move(750,200)
 await p.waitForTimeout(150)
 await p.mouse.move(1150,210,{steps:12})
-await p.screenshot({path:'.testsweep.jpg',quality:96,clip:{x:750,y:75,width:670,height:310}})
+await p.screenshot({path:'test-artifacts/.testsweep.jpg',quality:96,clip:{x:750,y:75,width:670,height:310}})
 await p.waitForTimeout(850)
-await p.screenshot({path:'.testrest.jpg',quality:96,clip:{x:750,y:75,width:670,height:310}})
+await p.screenshot({path:'test-artifacts/.testrest.jpg',quality:96,clip:{x:750,y:75,width:670,height:310}})
 await b.close()
 
 

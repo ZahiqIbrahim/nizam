@@ -5,7 +5,7 @@ const p=await b.newPage({viewport:{width:1152,height:720}})
 p.on("pageerror",console.error)
 await p.goto("http://localhost:5173/")
 await p.waitForTimeout(660)
-async function capture(name){await p.screenshot({path:'.test'+name+'.jpg',quality:92})}
+async function capture(name){await p.screenshot({path:'test-artifacts/.test'+name+'.jpg',quality:92})}
 await p.mouse.move(960,180)
 await p.waitForTimeout(420)
 await capture('rim')

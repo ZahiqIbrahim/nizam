@@ -24,7 +24,7 @@ const light=await p.evaluate(n=>{const e=document.querySelectorAll('article h2 e
 assert.equal(light[0],'1')
 assert.equal(light[1],'ARTICLE')
 }
-await p.screenshot({path:'.testlight'+width+'-'+n+'.jpg',quality:86})
+await p.screenshot({path:'test-artifacts/.testlight'+width+'-'+n+'.jpg',quality:86})
 }
 console.log(width,'hold, reverse, glow passed')
 }

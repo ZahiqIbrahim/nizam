@@ -26,7 +26,7 @@ edit('src/components/ui/ParticleNight.tsx',s=>s.replace('const data = new Float3
 .replace('for (let j = n * 7; j < data.length; j += 7)', 'const end=next+floatingCount*7;for(let j=next;j<end;j+=7)')
 .replace('return { data, pitch };','return { data:data.subarray(0,end), pitch };')
 .replace('color.rgb+=pressure*vec3(.31,.38,.42);','color.rgb+=pressure*vec3(.51,.55,.62);'))
-edit('.testtouch.mjs',s=>s.replace('assert.equal(await p.evaluate(()=>scrollY),3248)',`const pos=await p.evaluate(()=>scrollY)
+edit('test-artifacts/.testtouch.mjs',s=>s.replace('assert.equal(await p.evaluate(()=>scrollY),3248)',`const pos=await p.evaluate(()=>scrollY)
 console.log("swipe stopped at",pos)
 assert(pos>2436)
 await p.evaluate(()=>scrollTo(0,2720))
