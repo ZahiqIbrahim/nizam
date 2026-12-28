@@ -317,6 +317,8 @@ dialog {
 }
 .dropdown button {
   position: relative;
+  background-color: rgb(9 6 27 / 72%);
+  color: #fff;
   z-index: 1;
   width: 100%;
   padding: 11px 16px;
@@ -333,7 +335,7 @@ dialog {
   margin-top: 7px;
 }
 .dropdown button:hover {
-  color: #fffdf4;
+  color: #fff;
   z-index: 2;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
