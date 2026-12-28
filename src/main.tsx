@@ -1,9 +1,11 @@
 import ParticleHands from "@/components/ui/ParticleHands";
 import NavGlass from "@/components/ui/NavGlass";
+import TalkRim from "@/components/ui/TalkRim";
+import DropdownOrbs from "@/components/ui/DropdownOrbs";
 import { spiritPosition, useSpirit } from "@/components/ui/useSpirit";
 import HeroWordmark from "@/components/ui/HeroWordmark";
 import { createRoot } from "react-dom/client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, type CSSProperties } from "react";
 import { ArrowUpRight, ChevronDown, Menu, X, Copy, Check } from "lucide-react";
 import ParticleNight, { paintingOpacity } from "@/components/ui/ParticleNight";
 import "@fontsource-variable/manrope/index.css";
@@ -315,6 +317,8 @@ function App() {
         </nav>
         <div className="nav-actions flex items-center">
           <button className="talk" onClick={contact}>
+            <NavGlass bubble={6} />
+            <TalkRim />
             Let’s talk
           </button>
           <button
@@ -330,14 +334,19 @@ function App() {
       {menu && (
         <div className="fixed inset-0 z-20" onClick={() => setMenu(false)}>
           <div className="dropdown">
+            <NavGlass dropdown />
+            <DropdownOrbs />
             {names.map((name, i) => (
               <button
                 className={i === 0 || i === 5 ? "mobile" : ""}
+                style={
+                  { "--lens": `url("#bubble-glass-${i}")` } as CSSProperties
+                }
                 key={name}
                 onClick={() => go(i)}
               >
+                <NavGlass bubble={i} />
                 {name}
-                <ArrowUpRight size={16} />
               </button>
             ))}
           </div>

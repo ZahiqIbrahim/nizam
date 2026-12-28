@@ -75,6 +75,15 @@ header {
   height: var(--nav-height);
   padding: 0 12px 0 27px;
   border-radius: 999px;
+  --pill-height: var(--nav-height);
+  --lens: url("#nav-glass");
+  z-index: 30;
+  font-weight: 550;
+  font-size: 15px;
+}
+header,
+.dropdown,
+.dropdown button {
   background:
     linear-gradient(115deg, #ffffff20, #ffffff07 42%, #ffffff16), #100f2033;
   backdrop-filter: blur(4px) saturate(125%);
@@ -82,26 +91,22 @@ header {
     inset 0 0 9px 2px #08041478,
     inset 0 0 0 1px #ffffff29,
     0 9px 26px #0802154d;
-  z-index: 30;
-  font-weight: 550;
-  font-size: 15px;
 }
 @supports (backdrop-filter: url("#nav-glass")) {
-  header {
-    backdrop-filter: url("#nav-glass") blur(1.8px) saturate(130%);
+  header,
+  .dropdown,
+  .dropdown button {
+    backdrop-filter: var(--lens) blur(1.8px) saturate(130%);
   }
 }
-header::before {
+header::before,
+.dropdown::before,
+.dropdown button::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  --radius: calc(var(--nav-height) / 2);
-  /* Feather both sides of the highlight along the circular ends. */
-  --rim-stop:
-    transparent calc(var(--radius) - 2.4px),
-    #ffffffbd calc(var(--radius) - 1.1px), transparent var(--radius);
   background: linear-gradient(
     165deg,
     #ad89ff 3%,
@@ -111,6 +116,14 @@ header::before {
     #ffffff99 85%,
     #ad89ff 97%
   );
+}
+header::before,
+.dropdown button::before {
+  --radius: calc(var(--pill-height) / 2);
+  /* Feather both sides of the highlight along the circular ends. */
+  --rim-stop:
+    transparent calc(var(--radius) - 2.4px),
+    #ffffffbd calc(var(--radius) - 1.1px), transparent var(--radius);
   mask:
     radial-gradient(circle at right, var(--rim-stop)) left / var(--radius) 100%
       no-repeat,
@@ -124,7 +137,11 @@ header::before {
         #ffffffbd calc(100% - 1.1px),
         transparent
       )
-      center / calc(100% - var(--nav-height)) 100% no-repeat;
+      center / calc(100% - var(--pill-height)) 100% no-repeat;
+}
+.nav-actions {
+  position: relative;
+  z-index: 1;
 }
 .nav-actions {
   margin-left: auto;
@@ -133,14 +150,41 @@ header::before {
 header .talk {
   height: 42px;
   padding: 0 22px;
-  background: white;
-  color: #181628;
   font-weight: 700;
   font-size: 14px;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  background:
+    linear-gradient(145deg, #ffffff36, #ffffff09 60%, #b1ceff20), #10142666;
+  border: none;
+  color: white;
+  backdrop-filter: blur(4px);
+  box-shadow:
+    inset 0 1px 6px #fff3,
+    0 2px 8px #0004;
+  text-shadow: 0 1px 4px #070719;
 }
-header .talk:hover {
-  background: #eeeafe;
-  border-color: white;
+header .talk:is(:hover, :focus-visible) {
+  color: white;
+  box-shadow:
+    inset 0 1px 9px #ffffff59,
+    0 3px 15px #a889ff55;
+}
+header .talk:is(:hover, :focus-visible) .talk-rim {
+  filter: brightness(1.35) saturate(1.25);
+}
+@supports (backdrop-filter: url("#bubble-glass-6")) {
+  header .talk {
+    backdrop-filter: url("#bubble-glass-6") blur(2px) saturate(130%);
+  }
+}
+header .talk-rim {
+  transition: filter 0.25s ease;
+  position: absolute;
+  inset: -12px;
+  width: calc(100% + 24px);
+  max-width: none;
+  height: calc(100% + 24px);
+  pointer-events: none;
 }
 .word {
   display: inline-block;
@@ -203,7 +247,7 @@ nav .here {
 .dropdown svg {
   color: var(--gold);
 }
-.talk:hover {
+article .talk:hover {
   background: #fff2;
   border-color: var(--gold);
 }
@@ -211,7 +255,6 @@ nav .here {
 .dropdown .mobile {
   display: none;
 }
-.dropdown,
 dialog {
   background: #06132af7;
   border: 1px solid #ffffff35;
@@ -223,16 +266,94 @@ dialog {
   left: calc(50% - var(--nav-width) / 2 + 275px);
   width: 300px;
   padding: 10px 22px;
+  border-radius: 20px;
+  --lens: url("#dropdown-glass");
+}
+.dropdown::before {
+  z-index: 2;
+  padding: 1px;
+  mask:
+    linear-gradient(black 0 0) content-box,
+    linear-gradient(black 0 0);
+  mask-composite: exclude;
+}
+.dropdown-orbs {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.dropdown-orb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  opacity: 0.9;
+  box-shadow: inset 0 1px 3px #fff9;
+  background: radial-gradient(
+    circle at 32% 26%,
+    #fff9,
+    var(--orb-color) 42%,
+    transparent 95%
+  );
+}
+.dropdown-orb--purple {
+  --orb-color: #8b35ff;
+}
+.dropdown-orb--gold {
+  --orb-color: #ffcc35;
+}
+.dropdown-orb--white {
+  --orb-color: #fffdf4;
 }
 .dropdown button {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  padding: 15px 0;
+  padding: 11px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  border-radius: 999px;
+  --pill-height: 48px;
+  min-height: var(--pill-height);
+  transition: transform 0.25s;
+  text-shadow: 0 1px 4px #080414;
 }
 .dropdown button + button {
-  border-top: 1px solid #ffffff21;
+  margin-top: 7px;
+}
+.dropdown button:hover {
+  color: #fffdf4;
+  z-index: 2;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  header .talk:hover,
+  .dropdown button:hover {
+    animation: bubble-jiggle 720ms ease-out both;
+  }
+}
+@keyframes bubble-jiggle {
+  0% {
+    transform: scale(1);
+  }
+  20% {
+    transform: translateY(-1px) scale(1.07, 1.015);
+  }
+  40% {
+    transform: translateY(-1px) scale(1.03, 1.07);
+  }
+  60% {
+    transform: translateY(-1px) scale(1.055, 1.035);
+  }
+  80% {
+    transform: translateY(-1px) scale(1.043, 1.05);
+  }
+  100% {
+    transform: translateY(-1px) scale(1.05);
+  }
 }
 .hero-wordmark {
   position: relative;
