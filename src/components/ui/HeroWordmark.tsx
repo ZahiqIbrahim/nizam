@@ -1,14 +1,9 @@
-﻿import { useLayoutEffect, useRef, type RefObject } from "react";
+﻿import { waveY, wordmarkPaths } from "../../wordmark";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 
 // The title's layout box is 480 x 140, including the dot above the baseline.
 export const dotCenter = { x: 123 / 480, y: 17 / 140 };
-const letters = [
-  "M0 96V6H30V16C48 -6 94 -2 94 41V96H63V47C63 22 31 22 31 47V96Z",
-  "M108 6H138V96H108Z",
-  "M149 6H232V30L191 70H233V96H147V72L188 32H149Z",
-  "M312 6H342V96H312V87C285 112 239 95 239 51C239 7 285 -10 312 15Z M270 51A21 22 0 1 0 312 51A21 22 0 1 0 270 51Z",
-  "M354 96V6H383V16C394 0 418 0 430 17C447 -4 480 0 480 39V96H452V45C452 25 431 25 431 45V96H403V45C403 25 383 25 383 45V96Z",
-].join(" ");
+const letters = wordmarkPaths.join(" ");
 
 // Store geometry in logo coordinates so it survives viewport and DPR changes.
 function traceFlow(strength: number) {
@@ -47,10 +42,7 @@ function traceFlow(strength: number) {
   const lines = new Path2D();
   for (let j = -16; j < 38; j++) {
     for (let x = 0; x <= 480; x += 3) {
-      const y =
-        j * 3.3 +
-        7 * sin(x * 0.042 + j * 0.1) +
-        6 * cos(x * 0.072 - j * 0.09 + strength * 2);
+      const y = waveY(x, j, strength);
       if (!x) lines.moveTo(x, y);
       else lines.lineTo(x, y);
     }

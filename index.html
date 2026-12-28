@@ -29,6 +29,15 @@
     <link rel="preload" as="fetch" href="/hands.bin" crossorigin fetchpriority="low" />
   </head>
   <body style="margin: 0; background: #0c051c">
+    <script>
+      // Keep the portfolio's white frame until the homepage mounts.
+      if ((typeof history.state?.portfolioReturnY === "number" ||
+          document.referrer.split(/[?#]/)[0] === new URL("portfolio/", location.href).href) &&
+          !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.body.classList.add("portfolio-pending");
+        document.body.style.background = "white";
+      }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

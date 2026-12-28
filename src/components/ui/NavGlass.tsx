@@ -41,7 +41,7 @@ export default function NavGlass({
   useEffect(() => {
     const target = image.current!;
     const header = target.closest(
-      bubble !== undefined ? "button" : dropdown ? ".dropdown" : "header",
+      bubble !== undefined ? "button, a" : dropdown ? ".dropdown" : "header",
     ) as HTMLElement;
     const observer = new ResizeObserver(() => {
       if (!header.offsetWidth || !header.offsetHeight) return;

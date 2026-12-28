@@ -3,6 +3,11 @@ import react from "@vitejs/plugin-react";
 import tailwind from "@tailwindcss/vite";
 export default defineConfig({
   plugins: [react(), tailwind()],
+  build: {
+    rollupOptions: {
+      input: ["index.html", "portfolio/index.html"],
+    },
+  },
   resolve: {
     alias: {
       "@": new URL("./src", import.meta.url).pathname.replace(/^\/(.:)/, "$1"),

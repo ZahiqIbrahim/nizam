@@ -12,33 +12,7 @@ import "@fontsource-variable/manrope/index.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
 
-const services = [
-  {
-    title: "Digital Marketing",
-    items: ["Social Media Management", "Brand Design"],
-  },
-  {
-    title: "Software Development",
-    items: [
-      "Website Development",
-      "Mobile App Development",
-      "Custom Software and Tools",
-    ],
-  },
-  {
-    title: "Content Production",
-    items: ["Graphic Designing", "Video Editing", "AI Content Creation"],
-  },
-  {
-    title: "AI Solutions",
-    items: [
-      "AI Integration",
-      "AI Business Automation",
-      "AI Agents and Chatbots",
-      "RAG and Knowledge Base Systems",
-    ],
-  },
-] as const;
+import { services } from "./services";
 
 function ServiceDeck({ index }: { index: number }) {
   const { title, items } = services[index];
@@ -177,6 +151,36 @@ function App() {
   const [menu, setMenu] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState(false);
+  const portfolio = import.meta.env.BASE_URL + "portfolio/";
+  function openPortfolio(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    history.replaceState({ ...history.state, portfolioReturnY: scrollY }, "");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    event.preventDefault();
+    const destination = event.currentTarget.href;
+    const root = document.getElementById("root")!;
+    if (root.inert) return;
+    setMenu(false);
+    // Keep the scroll range intact while zooming the fixed scene as one layer.
+    document.body.style.height = document.body.scrollHeight + "px";
+    document.body.classList.add("portfolio-exit");
+    root.inert = true;
+    const zoom = root
+      .getAnimations()
+      .find(
+        (animation) =>
+          animation instanceof CSSAnimation &&
+          animation.animationName === "portfolio-zoom",
+      );
+    function navigate() {
+      // Keep a solid cover through pagehide, including slow navigations.
+      document.body.classList.add("portfolio-covered");
+      location.assign(destination);
+    }
+    if (zoom) zoom.onfinish = navigate;
+    else navigate();
+  }
   function contact() {
     setMenu(false);
     setCopied(false);
@@ -191,6 +195,38 @@ function App() {
     });
   }
   useEffect(() => {
+    // A history traversal can restore scroll before React mounts the sections.
+    function restoreSection() {
+      const body = document.body;
+      const root = document.getElementById("root")!;
+      if (!body.matches(".portfolio-exit, .portfolio-pending") &&
+          typeof history.state?.portfolioReturnY !== "number") return;
+
+      function resetScene() {
+        root.inert = false;
+        body.classList.remove("portfolio-exit", "portfolio-covered", "portfolio-return");
+        body.style.height = "";
+      }
+      resetScene();
+      body.classList.remove("portfolio-pending");
+      body.style.background = "#0c051c";
+      if (typeof history.state?.portfolioReturnY === "number") {
+        const { portfolioReturnY, ...state } = history.state;
+        history.replaceState(state, "");
+        window.scrollTo(0, portfolioReturnY);
+      }
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      body.style.height = body.scrollHeight + "px";
+      root.inert = true;
+      body.classList.add("portfolio-return");
+      const zoom = root.getAnimations().find(
+        (animation) => animation instanceof CSSAnimation && animation.animationName === "portfolio-zoom",
+      );
+      if (zoom) zoom.finished.then(resetScene, resetScene);
+      else resetScene();
+    }
+    restoreSection();
+    window.addEventListener("pageshow", restoreSection);
     const panels = Array.from(
       document.querySelectorAll<HTMLElement>("article"),
     );
@@ -334,6 +370,7 @@ function App() {
     window.addEventListener("scroll", scroll, { passive: true });
     reduced.addEventListener("change", layout);
     return () => {
+      window.removeEventListener("pageshow", restoreSection);
       window.removeEventListener("keydown", keys);
       window.removeEventListener("scroll", scroll);
       cancelAnimationFrame(frame);
@@ -364,6 +401,9 @@ function App() {
           >
             Services <ChevronDown size={15} />
           </button>
+          <a href={portfolio} onClick={openPortfolio}>
+            Portfolio
+          </a>
           <button className={active === 5 ? "here" : ""} onClick={() => go(5)}>
             About
           </button>
@@ -389,9 +429,9 @@ function App() {
           <div className="dropdown">
             <NavGlass dropdown />
             <DropdownOrbs />
-            {names.map((name, i) => (
+            {names.slice(0, -1).map((name, i) => (
               <button
-                className={i === 0 || i === 5 ? "mobile" : ""}
+                className={i === 0 ? "mobile" : ""}
                 style={
                   { "--lens": `url("#bubble-glass-${i}")` } as CSSProperties
                 }
@@ -402,6 +442,23 @@ function App() {
                 {name}
               </button>
             ))}
+            <a
+              className="mobile"
+              href={portfolio}
+              onClick={openPortfolio}
+              style={{ "--lens": 'url("#bubble-glass-7")' } as CSSProperties}
+            >
+              <NavGlass bubble={7} />
+              Portfolio
+            </a>
+            <button
+              className="mobile"
+              onClick={() => go(5)}
+              style={{ "--lens": 'url("#bubble-glass-5")' } as CSSProperties}
+            >
+              <NavGlass bubble={5} />
+              About
+            </button>
           </div>
         </div>
       )}
@@ -436,11 +493,50 @@ function App() {
                   </button>
                 </>
               ) : (
-                <h2>
-                  {names[i].split(" ")[0]}
-                  <br />
-                  <em>{names[i].split(" ")[1]}</em>
-                </h2>
+                <>
+                  <h2>
+                    {names[i].split(" ")[0]}
+                    <br />
+                    <em>{names[i].split(" ")[1]}</em>
+                  </h2>
+                  <a
+                    className="projects"
+                    style={
+                      {
+                        "--lens": `url("#bubble-glass-${7 + i}")`,
+                      } as CSSProperties
+                    }
+                    href={`${portfolio}?service=${ids[i]}`}
+                    onClick={openPortfolio}
+                    aria-label="Projects"
+                  >
+                    <NavGlass bubble={7 + i} />
+                    <span className="project-grid" aria-hidden>
+                      {Array.from({ length: 49 }, (_, index) => {
+                        const x = (index % 7) - 3;
+                        const y = Math.floor(index / 7) - 3;
+                        return (
+                          <span
+                            key={index}
+                            style={{
+                              animationDelay: `${Math.hypot(x, y) * 0.19}s`,
+                            }}
+                          />
+                        );
+                      })}
+                    </span>
+                    <span aria-hidden>
+                      {Array.from("Projects", (letter, index) => (
+                        <span
+                          key={index}
+                          style={{ animationDelay: `${index * 0.115}s` }}
+                        >
+                          {letter}
+                        </span>
+                      ))}
+                    </span>
+                  </a>
+                </>
               )}
             </article>
             {i > 0 && i <= services.length && <ServiceDeck index={i - 1} />}

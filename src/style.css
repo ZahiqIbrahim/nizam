@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./glass-buttons.css";
 :root {
   --gold: #ffdb86;
   --edge: 4.5vw;
@@ -8,6 +9,47 @@
 }
 body {
   overflow-x: clip;
+}
+.portfolio-pending #root {
+  visibility: hidden;
+}
+html:has(.portfolio-exit, .portfolio-return) {
+  overflow: hidden;
+}
+:is(.portfolio-exit, .portfolio-return) {
+  --portfolio-duration: 1s;
+}
+:is(.portfolio-exit, .portfolio-return) #root {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  animation: portfolio-zoom var(--portfolio-duration) cubic-bezier(.55, 0, .36, 1) both;
+}
+:is(.portfolio-exit, .portfolio-return)::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: white;
+  animation: portfolio-circle var(--portfolio-duration) cubic-bezier(.13, 0, .22, 1) both;
+}
+.portfolio-return #root,
+.portfolio-return::after {
+  animation-direction: reverse;
+}
+.portfolio-covered #root {
+  opacity: 0;
+}
+.portfolio-covered::after {
+  animation: none;
+  z-index: 100;
+}
+@keyframes portfolio-zoom {
+  from { transform: scale(1); }
+  to { transform: scale(4); }
+}
+@keyframes portfolio-circle {
+  from { clip-path: circle(0% at center); }
+  to { clip-path: circle(72% at center); }
 }
 button,
 a {
@@ -87,64 +129,6 @@ header {
   z-index: 30;
   font-weight: 550;
   font-size: 15px;
-}
-header,
-.dropdown,
-.dropdown button {
-  background:
-    linear-gradient(115deg, #ffffff20, #ffffff07 42%, #ffffff16), #100f2033;
-  backdrop-filter: blur(4px) saturate(125%);
-  box-shadow:
-    inset 0 0 9px 2px #08041478,
-    inset 0 0 0 1px #ffffff29,
-    0 9px 26px #0802154d;
-}
-@supports (backdrop-filter: url("#nav-glass")) {
-  header,
-  .dropdown,
-  .dropdown button {
-    backdrop-filter: var(--lens) blur(1.8px) saturate(130%);
-  }
-}
-header::before,
-.dropdown::before,
-.dropdown button::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(
-    165deg,
-    #ad89ff 3%,
-    #ffffff99 15%,
-    #ffffff18 26%,
-    #ffffff12 74%,
-    #ffffff99 85%,
-    #ad89ff 97%
-  );
-}
-header::before,
-.dropdown button::before {
-  --radius: calc(var(--pill-height) / 2);
-  /* Feather both sides of the highlight along the circular ends. */
-  --rim-stop:
-    transparent calc(var(--radius) - 2.4px),
-    #ffffffbd calc(var(--radius) - 1.1px), transparent var(--radius);
-  mask:
-    radial-gradient(circle at right, var(--rim-stop)) left / var(--radius) 100%
-      no-repeat,
-    radial-gradient(circle at left, var(--rim-stop)) right / var(--radius) 100%
-      no-repeat,
-    linear-gradient(
-        transparent,
-        #ffffffbd 1.1px,
-        transparent 2.4px,
-        transparent calc(100% - 2.4px),
-        #ffffffbd calc(100% - 1.1px),
-        transparent
-      )
-      center / calc(100% - var(--pill-height)) 100% no-repeat;
 }
 .nav-actions {
   position: relative;
@@ -229,7 +213,7 @@ nav {
   height: 28px;
   border-left: 1px solid #fff5;
 }
-nav button,
+nav :is(button, a),
 .talk {
   position: relative;
   display: flex;
@@ -315,7 +299,7 @@ dialog {
 .dropdown-orb--white {
   --orb-color: #fffdf4;
 }
-.dropdown button {
+.dropdown :is(button, a) {
   position: relative;
   background-color: rgb(9 6 27 / 72%);
   color: #fff;
@@ -331,16 +315,16 @@ dialog {
   transition: transform 0.25s;
   text-shadow: 0 1px 4px #080414;
 }
-.dropdown button + button {
+.dropdown :is(button, a) + :is(button, a) {
   margin-top: 7px;
 }
-.dropdown button:hover {
+.dropdown :is(button, a):hover {
   color: #fff;
   z-index: 2;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   header .talk:hover,
-  .dropdown button:hover {
+  .dropdown :is(button, a):hover {
     animation: bubble-jiggle 720ms ease-out both;
   }
 }
@@ -476,6 +460,8 @@ dialog::backdrop {
   .dropdown {
     left: 50%;
     width: 88vw;
+    max-height: calc(100dvh - 88px);
+    overflow: auto;
   }
   .brand .word {
     font-size: clamp(21px, 6.5vw, 29px);
@@ -747,7 +733,8 @@ article .tag {
   .service-deck,
   .service-right + .service-deck {
     --deck-x: 0vw;
-    --deck-y: 13vh;
+    /* Keep the upper card below the Projects link on short screens. */
+    --deck-y: max(13vh, calc(12svh + 52px));
     width: min(71vw, 32svh);
     height: 59svh;
   }

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Portfolio — Nizam</title>
+  </head>
+  <body>
+    <main>
+      <h1>
+        <a href="../" data-return aria-label="Nizam home">
+          <svg viewBox="0 -40 480 140" aria-hidden="true" fill="currentColor">
+            <defs>
+              <mask id="waves" maskUnits="userSpaceOnUse" x="0" y="-40" width="480" height="140">
+                <rect y="-40" width="480" height="140" fill="white" />
+                <path fill="none" stroke="black" stroke-width=".67" opacity=".25" />
+              </mask>
+            </defs>
+            <g id="wordmark" mask="url(#waves)" fill-rule="evenodd"></g>
+          </svg>
+        </a>
+        <span>Our Portfolio</span>
+      </h1>
+      <div id="services" aria-hidden="true">
+        <div id="track"></div>
+      </div>
+      <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+        <clipPath id="pocket" clipPathUnits="objectBoundingBox">
+          <path d="M0 .30 Q0 .20 .065 .20 H.47 Q.50 .20 .52 .234 L.59 .345 Q.61 .38 .65 .38 H.935 Q1 .38 1 .475 L.965 .918 Q.958 1 .89 1 H.11 Q.042 1 .036 .918Z"/>
+        </clipPath>
+      </svg>
+      <section id="folders" aria-label="Portfolio service folders"></section>
+      <a id="back" class="projects" href="../" data-return aria-label="Back">
+        <span aria-hidden="true">Back</span>
+      </a>
+    </main>
+    <script type="module" src="./portfolio.ts"></script>
+  </body>
+</html>

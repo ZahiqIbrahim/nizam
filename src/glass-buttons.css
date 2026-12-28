@@ -1,0 +1,141 @@
+header,
+.projects,
+.dropdown,
+.dropdown :is(button, a) {
+  background:
+    linear-gradient(115deg, #ffffff20, #ffffff07 42%, #ffffff16), #100f2033;
+  backdrop-filter: blur(4px) saturate(125%);
+  box-shadow:
+    inset 0 0 9px 2px #08041478,
+    inset 0 0 0 1px #ffffff29,
+    0 9px 26px #0802154d;
+}
+@supports (backdrop-filter: url("#nav-glass")) {
+  header,
+  .projects,
+  .dropdown,
+  .dropdown :is(button, a) {
+    backdrop-filter: var(--lens) blur(1.8px) saturate(130%);
+  }
+}
+header::before,
+.projects::before,
+.dropdown::before,
+.dropdown :is(button, a)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    165deg,
+    #ad89ff 3%,
+    #ffffff99 15%,
+    #ffffff18 26%,
+    #ffffff12 74%,
+    #ffffff99 85%,
+    #ad89ff 97%
+  );
+}
+header::before,
+.projects::before,
+.dropdown :is(button, a)::before {
+  --radius: calc(var(--pill-height) / 2);
+  /* Feather both sides of the highlight along the circular ends. */
+  --rim-stop:
+    transparent calc(var(--radius) - 2.4px),
+    #ffffffbd calc(var(--radius) - 1.1px), transparent var(--radius);
+  mask:
+    radial-gradient(circle at right, var(--rim-stop)) left / var(--radius) 100%
+      no-repeat,
+    radial-gradient(circle at left, var(--rim-stop)) right / var(--radius) 100%
+      no-repeat,
+    linear-gradient(
+        transparent,
+        #ffffffbd 1.1px,
+        transparent 2.4px,
+        transparent calc(100% - 2.4px),
+        #ffffffbd calc(100% - 1.1px),
+        transparent
+      )
+      center / calc(100% - var(--pill-height)) 100% no-repeat;
+}
+.projects {
+  --pill-height: 2.4em;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.56em;
+  height: var(--pill-height);
+  margin-bottom: calc(-1 * var(--pill-height));
+  padding: 0 1.05em 0 0.8em;
+  border-radius: 999px;
+  color: #fff2e2;
+  font-size: clamp(15px, 1.3vw, 23px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  text-shadow: none;
+  opacity: var(--details, 1);
+}
+.projects::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: calc(0.3 + 0.7 * var(--light, 0));
+  background:
+    radial-gradient(ellipse 42% 2px at 50% 1px, #fffde2, #ffdf86bb 52%, transparent),
+    radial-gradient(ellipse 60% 52% at 50% 0%, #ffdc8399, #ffb73230 48%, transparent);
+  box-shadow:
+    inset 0 1px 2px #ffe6a68c,
+    0 -0.5em 1.1em -0.45em #ffc34380;
+}
+article:not([inert]) .projects {
+  pointer-events: auto;
+}
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  width: 1.22em;
+  aspect-ratio: 1;
+  gap: 0.045em;
+}
+.project-grid span {
+  border-radius: 24%;
+  background: #ffac37;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .projects {
+    transition: scale 220ms ease;
+  }
+  .projects:is(:hover, :focus-visible) {
+    scale: 1.05;
+  }
+  .project-grid span {
+    background: #321a0b;
+    animation: project-ripple 1.333s ease-in-out infinite;
+  }
+  .projects > span:last-child span {
+    color: #928d89;
+    animation: project-shimmer 2s ease-in-out infinite;
+  }
+  article[inert] .projects span {
+    animation-play-state: paused;
+  }
+}
+@keyframes project-ripple {
+  0%, 37%, 100% { background: #321a0b; box-shadow: none; }
+  15% { background: #ffbe40; box-shadow: 0 0 0.22em #ff8000; }
+}
+@keyframes project-shimmer {
+  0%, 60%, 100% { color: #928d89; text-shadow: none; }
+  28% { color: #fff0dd; text-shadow: 0 0 0.38em #ff8c35; }
+}
+@media (max-width: 760px) {
+  .projects {
+    margin-top: 1vh;
+  }
+}
