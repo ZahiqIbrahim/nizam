@@ -7,24 +7,8 @@ uniform vec2 viewport;
 uniform float travel,time,scale,pitch,radius;
 uniform vec2 cursor, lag, eye;
 uniform float presence, painting;
-uniform vec4 deckLeft,deckRight;
-uniform vec2 clearing;
 varying vec4 color;
 varying float floating;
-void disperse(inout vec2 p, vec4 deck, float clearing, float seed, float phase){
-  // Push particles away from the deck in screen space. Varying the
-  // radius and tangential drift prevents a hard ring around the labels.
-  if(clearing>0.){
-    vec2 local=(p-deck.xy)/deck.zw;
-    float distance=length(local);
-    vec2 normal=distance>.001?local/distance:vec2(cos(phase),sin(phase));
-    float influence=1.-smoothstep(.72,1.65,distance);
-    float push=max(0.,.68+.78*fract(seed*71.)+.09*sin(phase+time*.35)-distance);
-    vec2 tangent=vec2(-normal.y,normal.x);
-    p+=deck.zw*clearing*influence*(normal*push+tangent*.17*sin(phase+time*.45));
-    color.a*=1.-.79*clearing*influence;
-  }
-}
 void main(){
   float seed=tint.a;
   float phase=seed*258.;
@@ -57,6 +41,10 @@ void main(){
     color.rgb+=vec3(.14,.09,.18)*crest;
     size=pitch*(.29+.49*seed)*(1.+.15*crest);
   }else{
+    // Ease the near lights into the first section without speeding up
+    // to catch the painting. The same curve applies on the way back.
+    float start=min(travel,1.);
+    cameraZ-=.116*.8*start*(1.-.5*start);
     // A second volume of drifting lights passes the camera.
     // Recycle lights behind the camera into the far side of the volume.
     float shift=.26*smoothstep(4.,5.,travel);
@@ -92,8 +80,6 @@ void main(){
     color.rgb+=pressure*vec3(.51,.55,.62);
     size*=1.+.34*pressure;
   }
-  disperse(p,deckLeft,clearing.x,seed,phase);
-  disperse(p,deckRight,clearing.y,seed,phase);
   if(floating<0.) color.a*=painting;
   gl_PointSize=max(1.,size*scale*(floating<0.?3.3:1.8));
   gl_Position=vec4(p*vec2(2.,-2.)/viewport*depth,depth-.12,depth);
@@ -245,8 +231,6 @@ export default function ParticleNight({
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     const uniform = (key: string) => gl.getUniformLocation(program, key);
     const travel = uniform("travel"),
-      deckBounds = [uniform("deckLeft"), uniform("deckRight")],
-      clearing = uniform("clearing"),
       painting = uniform("painting"),
       time = uniform("time"),
       eye = uniform("eye"),
@@ -260,9 +244,6 @@ export default function ParticleNight({
       followY = 0,
       inside = false,
       amount = 0;
-    const decks = document.querySelectorAll<HTMLElement>(".service-deck");
-    const opening = [0, 0],
-      targetOpening = [0, 0];
     let count = 0,
       frame = 0,
       disposed = false,
@@ -271,7 +252,9 @@ export default function ParticleNight({
       last = -100,
       prev = -1;
     function pointer(e: PointerEvent) {
-      if (reduced.matches || !e.isPrimary) return;
+      // A swipe starts with pointerdown and is then cancelled by native
+      // scrolling. Treating it as hover briefly shifts the entire scene.
+      if (reduced.matches || !e.isPrimary || e.pointerType === "touch") return;
       x = e.clientX - width / 2;
       y = e.clientY - height / 2;
       if (!inside) {
@@ -314,47 +297,12 @@ export default function ParticleNight({
     function draw(now: number) {
       frame = requestAnimationFrame(draw);
       const t = progress.current;
-      if (t !== prev) {
-        const section = Math.round(t);
-        const element = decks[section - 1];
-        const proximity = Math.max(
-          0,
-          Math.min(1, (0.47 - Math.abs(t - section)) / 0.27),
-        );
-        const side = section % 2;
-        targetOpening.fill(0);
-        targetOpening[side] = element
-          ? proximity * proximity * (3 - 2 * proximity)
-          : 0;
-        if (element && targetOpening[side] > 0) {
-          const box = element.getBoundingClientRect();
-          gl!.uniform4f(
-            deckBounds[side],
-            box.left + (box.width - width) / 2,
-            box.top + (box.height - height) / 2,
-            box.width * 0.57,
-            box.height * 0.59,
-          );
-        }
-      }
-      const moving =
-        opening.some((value, i) => value !== targetOpening[i]) ||
-        (inside
-          ? amount < 0.999 ||
-            Math.abs(x - followX) + Math.abs(y - followY) > 0.1
-          : amount > 0.001);
+      const moving = inside
+        ? amount < 0.999 || Math.abs(x - followX) + Math.abs(y - followY) > 0.1
+        : amount > 0.001;
       if (t === prev && (reduced.matches || now - last < (moving ? 7 : 32)))
         return;
       const dt = Math.min(80, Math.max(0, now - last));
-      for (let i = 0; i < 2; i++) {
-        const delta = targetOpening[i] - opening[i];
-        const responseMs = delta > 0 ? 500 : 620;
-        opening[i] =
-          reduced.matches || Math.abs(delta) < 0.001
-            ? targetOpening[i]
-            : opening[i] + delta * (1 - Math.exp(-dt / responseMs));
-      }
-      gl!.uniform2f(clearing, opening[0], opening[1]);
       prev = t;
       last = now;
       const ease = 1 - Math.exp(-dt / 78);
@@ -386,12 +334,15 @@ export default function ParticleNight({
       gl!.clear(gl!.COLOR_BUFFER_BIT);
       gl!.drawArrays(gl!.POINTS, 0, count);
     }
+    const observer = new ResizeObserver(() => {
+      if (width !== el.clientWidth || height !== el.clientHeight) resize();
+    });
     img.decode().then(() => {
       if (disposed) return;
       resize();
       draw(performance.now());
+      observer.observe(el);
       img.hidden = true;
-      window.addEventListener("resize", resize);
       window.addEventListener("pointermove", pointer);
       window.addEventListener("pointerdown", pointer);
       window.addEventListener("pointerup", release);
@@ -403,7 +354,7 @@ export default function ParticleNight({
     return () => {
       disposed = true;
       cancelAnimationFrame(frame);
-      window.removeEventListener("resize", resize);
+      observer.disconnect();
       window.removeEventListener("pointermove", pointer);
       window.removeEventListener("pointerdown", pointer);
       window.removeEventListener("pointerup", release);

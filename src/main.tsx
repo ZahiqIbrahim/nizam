@@ -188,14 +188,11 @@ function App() {
     );
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const sky = document.querySelector<HTMLElement>(".sky")!;
+    let sectionHeight = 1;
     function update() {
       const value = Math.max(
         0,
-        Math.min(
-          5,
-          (scrollY * 5) /
-            Math.max(1, document.documentElement.scrollHeight - innerHeight),
-        ),
+        Math.min(panels.length - 1, scrollY / sectionHeight),
       );
       const current = Math.round(value);
       const lightPosition = spiritPosition(value);
@@ -258,6 +255,7 @@ function App() {
       spirit.draw(value, reduced.matches);
     }
     function layout() {
+      sectionHeight = Math.max(1, panels[0].offsetHeight);
       spirit.measure(panels);
       update();
     }
@@ -273,18 +271,18 @@ function App() {
         );
       }
     }
-    layout();
+    const observer = new ResizeObserver(layout);
+    observer.observe(panels[0]);
     document.fonts.ready.then(() => {
       if (spirit.canvas.current) layout();
     });
     window.addEventListener("keydown", keys);
     window.addEventListener("scroll", update);
-    window.addEventListener("resize", layout);
     reduced.addEventListener("change", layout);
     return () => {
       window.removeEventListener("keydown", keys);
       window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", layout);
+      observer.disconnect();
       reduced.removeEventListener("change", layout);
     };
   }, []);

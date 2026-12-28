@@ -27,9 +27,15 @@ a:focus-visible {
   outline-offset: 5px;
 }
 section {
+  height: 100svh;
+}
+/* Only the final spacer follows the browser toolbar, so the last stop
+   stays reachable without moving the earlier section boundaries. */
+section:last-child {
   height: 100dvh;
 }
 article {
+  height: 100svh;
   opacity: 0;
   pointer-events: none;
   text-align: center;
@@ -39,6 +45,7 @@ article:not([inert]) button {
   pointer-events: auto;
 }
 .sky {
+  height: 100lvh;
   background: #0d0520;
   filter: saturate(0.85);
   overflow: hidden;
@@ -553,9 +560,9 @@ article .tag {
   --deck-x: 16vw;
   --deck-y: 4vh;
   left: 50%;
-  top: 50%;
-  width: min(30vw, 43dvh, 505px);
-  height: 84dvh;
+  top: 50svh;
+  width: min(30vw, 43svh, 505px);
+  height: 84svh;
   transform: translate(-50%, -50%) scale(var(--zoom, 1))
     translate(var(--deck-x), var(--deck-y));
   container-type: inline-size;
@@ -729,8 +736,8 @@ article .tag {
   .service-right + .service-deck {
     --deck-x: 0vw;
     --deck-y: 13vh;
-    width: min(71vw, 32dvh);
-    height: 59dvh;
+    width: min(71vw, 32svh);
+    height: 59svh;
   }
 }
 @media (max-width: 760px) and (orientation: landscape) {
@@ -745,15 +752,15 @@ article .tag {
   .service-right + .service-deck {
     --deck-x: 21vw;
     --deck-y: 6vh;
-    width: min(34vw, 39dvh);
-    height: 78dvh;
+    width: min(34vw, 39svh);
+    height: 78svh;
   }
 }
 .spirit {
   position: fixed;
   inset: 0;
   width: 100%;
-  height: 100%;
+  height: 100svh;
   pointer-events: none;
   mix-blend-mode: screen;
 }
@@ -772,7 +779,7 @@ article h2 em {
 }
 .hands {
   width: 100%;
-  height: 100%;
+  height: 100svh;
   opacity: 0;
 }
 #about article {

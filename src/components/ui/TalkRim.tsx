@@ -73,7 +73,7 @@ export default function TalkRim() {
       motion.addEventListener("change", restart);
       restart();
     };
-    spectrum.src = "/talk-spectrum.png";
+    spectrum.src = import.meta.env.BASE_URL + "talk-spectrum.png";
     return () => {
       spectrum.onload = null;
       observer.disconnect();

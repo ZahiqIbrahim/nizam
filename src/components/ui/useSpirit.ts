@@ -17,18 +17,23 @@ export function spiritPosition(value: number) {
 export function useSpirit() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const targets = useRef<Point[]>([]);
+  const sceneHeight = useRef(0);
   function measure(panels: HTMLElement[]) {
     const el = canvas.current!;
     const ratio = Math.min(1.5, devicePixelRatio);
     el.width = Math.round(innerWidth * ratio);
-    el.height = Math.round(innerHeight * ratio);
+    sceneHeight.current = panels[0].offsetHeight;
+    el.height = Math.round(sceneHeight.current * ratio);
     el.getContext("2d")!.setTransform(ratio, 0, 0, ratio, 0, 0);
     targets.current = panels.map((panel) => {
       const mark = panel.querySelector("h1");
       if (mark)
         return {
           x: mark.offsetLeft + mark.offsetWidth * dotCenter.x - innerWidth / 2,
-          y: mark.offsetTop + mark.offsetHeight * dotCenter.y - innerHeight / 2,
+          y:
+            mark.offsetTop +
+            mark.offsetHeight * dotCenter.y -
+            sceneHeight.current / 2,
         };
       const word = panel.querySelector("h2 em");
       if (!(word instanceof HTMLElement)) return { x: 0, y: 0 };
@@ -36,7 +41,7 @@ export function useSpirit() {
       // remain stable even while it fades and turns away from the camera.
       return {
         x: word.offsetLeft + word.offsetWidth * 0.5 - innerWidth / 2,
-        y: word.offsetTop + word.offsetHeight * 0.54 - innerHeight / 2,
+        y: word.offsetTop + word.offsetHeight * 0.54 - sceneHeight.current / 2,
       };
     });
   }
@@ -45,7 +50,7 @@ export function useSpirit() {
     const el = canvas.current!,
       ctx = el.getContext("2d")!;
     const w = innerWidth,
-      h = innerHeight;
+      h = sceneHeight.current;
     ctx.clearRect(0, 0, w, h);
     if (reduced) return;
     const position = spiritPosition(value);

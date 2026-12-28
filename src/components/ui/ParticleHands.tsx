@@ -216,7 +216,8 @@ export default function ParticleHands({
       if (view > 0 && !frame) frame = requestAnimationFrame(draw);
     }
     onProgress.current = update;
-    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(el);
     fetch(import.meta.env.BASE_URL + "hands.bin", { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw Error("Hand particles unavailable");
@@ -241,7 +242,6 @@ export default function ParticleHands({
       .catch((error) => {
         if (!controller.signal.aborted) console.error(error);
       });
-    window.addEventListener("resize", resize);
     const options = { signal: controller.signal };
     window.addEventListener("pointermove", track, options);
     window.addEventListener("pointerdown", track, options);
@@ -254,7 +254,7 @@ export default function ParticleHands({
     return () => {
       controller.abort();
       cancelAnimationFrame(frame);
-      window.removeEventListener("resize", resize);
+      observer.disconnect();
       onProgress.current = () => {};
       reduced.removeEventListener("change", resize);
     };
