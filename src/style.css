@@ -569,25 +569,35 @@ article .tag {
   text-shadow: none;
   line-height: 1;
 }
-.service-deck ul {
+.service-deck.prepared {
+  will-change: transform, opacity;
+}
+.prepared .deck-blur ul {
+  will-change: transform;
+}
+.deck-window {
   position: absolute;
-  inset: -8% -60%;
+  inset: -8% -32%;
   pointer-events: none;
   mask-image: linear-gradient(transparent 4%, black 16% 84%, transparent 96%);
 }
-.service-deck ul::before,
-.service-deck ul::after {
-  content: "";
+/* Keep the sharp center interactive. Only the decorative copy is filtered. */
+.deck-window > ul {
   position: absolute;
   inset: 0;
-  z-index: 6;
+  mask-image: linear-gradient(transparent 7%, black 12% 88%, transparent 93%);
+}
+.deck-blur {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
-  backdrop-filter: blur(1.2cqw);
+  z-index: 6;
   mask-image: linear-gradient(black 12%, transparent 24% 76%, black 88%);
 }
-.service-deck ul::after {
-  backdrop-filter: blur(4cqw);
-  mask-image: linear-gradient(black 9%, transparent 22% 78%, black 91%);
+.deck-blur ul {
+  position: absolute;
+  inset: 0;
+  filter: blur(3.1cqw);
 }
 .service-right + .service-deck {
   --deck-x: -16vw;
@@ -596,7 +606,7 @@ article .tag {
   --lag: 45ms;
   position: absolute;
   top: 50%;
-  left: 60cqw;
+  left: calc(50% - 50cqw);
   width: 100cqw;
   pointer-events: auto;
   height: 78cqw;

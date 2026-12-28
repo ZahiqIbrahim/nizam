@@ -70,6 +70,38 @@ function ServiceDeck({ index }: { index: number }) {
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
   }, [count]);
+  const cards = (
+    <ul aria-label={title}>
+      {items.map((name, i) => {
+        const slot = i - center;
+        return (
+          <li
+            key={name}
+            inert={Math.abs(slot) > 2}
+            data-slot={slot}
+            style={{
+              transform: `translateY(${slot * 80}%)`,
+              zIndex: count - Math.abs(slot),
+            }}
+          >
+            <button
+              type="button"
+              aria-pressed={slot === 0}
+              onClick={() => step(slot || 1)}
+            >
+              <strong className={name.length > 26 ? "long-title" : undefined}>
+                {name}
+              </strong>
+              <span className="card-index" aria-hidden>
+                0{i + 1}
+              </span>
+              <span className="card-rules" aria-hidden />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
   return (
     <div
       ref={deck}
@@ -92,36 +124,12 @@ function ServiceDeck({ index }: { index: number }) {
         );
       }}
     >
-      <ul aria-label={title}>
-        {items.map((name, i) => {
-          const slot = i - center;
-          return (
-            <li
-              key={name}
-              inert={Math.abs(slot) > 2}
-              data-slot={slot}
-              style={{
-                transform: `translateY(${slot * 80}%)`,
-                zIndex: count - Math.abs(slot),
-              }}
-            >
-              <button
-                type="button"
-                aria-pressed={slot === 0}
-                onClick={() => step(slot || 1)}
-              >
-                <strong className={name.length > 26 ? "long-title" : undefined}>
-                  {name}
-                </strong>
-                <span className="card-index" aria-hidden>
-                  0{i + 1}
-                </span>
-                <span className="card-rules" aria-hidden />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="deck-window">
+        {cards}
+        <div className="deck-blur" aria-hidden inert>
+          {cards}
+        </div>
+      </div>
     </div>
   );
 }
@@ -189,14 +197,39 @@ function App() {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const sky = document.querySelector<HTMLElement>(".sky")!;
     let sectionHeight = 1;
+    let frame = 0;
+    let activeIndex = -1;
+    const hidden = new Set<HTMLElement>();
+    const decks = panels.map(
+      (panel) => panel.nextElementSibling as HTMLElement | null,
+    );
+    let prepared = -1;
+    function prepareLayers(current: number) {
+      if (current === prepared) return;
+      prepared = current;
+      // Prepare the next zoom before it enters view, including on first load.
+      // Release distant layers to bound texture memory on phones.
+      panels.forEach((panel, i) => {
+        if (!panel.nextElementSibling) return;
+        panel.nextElementSibling.classList.toggle(
+          "prepared",
+          current >= 0 && Math.abs(i - current) <= 1,
+        );
+      });
+    }
     function update() {
+      frame = 0;
       const value = Math.max(
         0,
         Math.min(panels.length - 1, scrollY / sectionHeight),
       );
       const current = Math.round(value);
+      prepareLayers(reduced.matches ? -1 : current);
       const lightPosition = spiritPosition(value);
-      setActive(current);
+      if (activeIndex !== current) {
+        activeIndex = current;
+        setActive(current);
+      }
       progress.current = reduced.matches ? current : value;
       updateTitle.current(reduced.matches ? 0 : value);
       sky.style.setProperty(
@@ -206,6 +239,20 @@ function App() {
       const wide = innerWidth > 760;
       panels.forEach((panel, i) => {
         const delta = i - value;
+        const deck = decks[i];
+        if (Math.abs(delta) > 0.84) {
+          if (hidden.has(panel)) return;
+          hidden.add(panel);
+          panel.style.visibility = "hidden";
+          panel.inert = true;
+          if (deck) {
+            deck.style.opacity = "0";
+            deck.inert = true;
+          }
+          return;
+        }
+        hidden.delete(panel);
+        panel.style.visibility = "visible";
         const side = i === 0 || i === 5 ? 0 : i % 2 ? -1 : 1;
         // Each title sits on a plane facing the moving camera.
         const depth = -delta * (i === 0 ? 20 : delta < 0 ? 56 : 102);
@@ -221,7 +268,6 @@ function App() {
           ),
         );
         panel.inert = i !== current;
-        const deck = panel.nextElementSibling as HTMLElement | null;
         const fade = Math.max(
           0,
           Math.min(1, (fadeEnd - Math.abs(delta)) / (i === 0 ? 0.15 : 0.42)),
@@ -236,8 +282,6 @@ function App() {
           deck.style.opacity = String(opacity);
           deck.inert = opacity < 0.9;
         }
-        panel.style.visibility = Math.abs(delta) > 0.84 ? "hidden" : "visible";
-        if (Math.abs(delta) > 0.84) return;
         panel.style.opacity = String(opacity);
         panel.style.setProperty(
           "--details",
@@ -254,7 +298,17 @@ function App() {
       updateHands.current(value - services.length);
       spirit.draw(value, reduced.matches);
     }
+    function scroll() {
+      // Publish the camera position before the particle animation frame runs.
+      if (!reduced.matches)
+        progress.current = Math.max(
+          0,
+          Math.min(panels.length - 1, scrollY / sectionHeight),
+        );
+      if (!frame) frame = requestAnimationFrame(update);
+    }
     function layout() {
+      cancelAnimationFrame(frame);
       sectionHeight = Math.max(1, panels[0].offsetHeight);
       spirit.measure(panels);
       update();
@@ -277,11 +331,12 @@ function App() {
       if (spirit.canvas.current) layout();
     });
     window.addEventListener("keydown", keys);
-    window.addEventListener("scroll", update);
+    window.addEventListener("scroll", scroll, { passive: true });
     reduced.addEventListener("change", layout);
     return () => {
       window.removeEventListener("keydown", keys);
-      window.removeEventListener("scroll", update);
+      window.removeEventListener("scroll", scroll);
+      cancelAnimationFrame(frame);
       observer.disconnect();
       reduced.removeEventListener("change", layout);
     };

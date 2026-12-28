@@ -10,12 +10,63 @@ const letters = [
   "M354 96V6H383V16C394 0 418 0 430 17C447 -4 480 0 480 39V96H452V45C452 25 431 25 431 45V96H403V45C403 25 383 25 383 45V96Z",
 ].join(" ");
 
+// Store geometry in logo coordinates so it survives viewport and DPR changes.
+function traceFlow(strength: number) {
+  const { sin, cos, exp } = Math;
+  function fan(side: number) {
+    const right = side > 0;
+    const power = (right ? 1 : 0.74) + strength * 1.25;
+    const reach = 115 + 40 * strength;
+    const curve = new Path2D();
+    for (let j = -20; j <= 20; j++) {
+      const q = j / 20;
+      for (let s = -44; s <= reach; s += 2) {
+        const t = Math.max(0, s + 26) / reach;
+        let x = s;
+        let y =
+          44 * q +
+          power *
+            (q * 80 * t * t +
+              12 *
+                sin(5 * t + q * 2 + side + strength * 3) *
+                Math.min(1, t * 2));
+        for (const sign of [-1, 1]) {
+          const a = x - 64,
+            b = y - sign * (69 + strength * 23);
+          const angle =
+            sign * power * (right ? 1 : 0.8) * exp(-(a * a + b * b) / 2600);
+          x += a * (cos(angle) - 1) - b * sin(angle);
+          y += b * (cos(angle) - 1) + a * sin(angle);
+        }
+        if (s === -44) curve.moveTo(x, y);
+        else curve.lineTo(x, y);
+      }
+    }
+    return curve;
+  }
+  const lines = new Path2D();
+  for (let j = -16; j < 38; j++) {
+    for (let x = 0; x <= 480; x += 3) {
+      const y =
+        j * 3.3 +
+        7 * sin(x * 0.042 + j * 0.1) +
+        6 * cos(x * 0.072 - j * 0.09 + strength * 2);
+      if (!x) lines.moveTo(x, y);
+      else lines.lineTo(x, y);
+    }
+  }
+  return { left: fan(-1), right: fan(1), lines };
+}
+
 function drawFlow(
   ctx: CanvasRenderingContext2D,
   strength: number,
   type: Path2D,
+  dot: Path2D,
+  lettering: HTMLCanvasElement,
+  paths: ReturnType<typeof traceFlow>,
 ) {
-  const { sin, cos, exp, abs } = Math;
+  const { sin, abs } = Math;
   ctx.clearRect(-160, -120, 800, 340);
   function bloom(x: number, y: number, rx: number, ry: number, color: string) {
     ctx.save();
@@ -50,48 +101,16 @@ function drawFlow(
     fade.addColorStop(1, "#5962ff00");
     ctx.strokeStyle = fade;
     ctx.lineWidth = 0.8 + strength * 0.45;
-    ctx.beginPath();
-    for (let j = -20; j <= 20; j++) {
-      const q = j / 20;
-      for (let s = -44; s <= reach; s += 2) {
-        const t = Math.max(0, s + 26) / reach;
-        let x = s;
-        let y =
-          44 * q +
-          power *
-            (q * 80 * t * t +
-              12 *
-                sin(5 * t + q * 2 + side + strength * 3) *
-                Math.min(1, t * 2));
-        for (const sign of [-1, 1]) {
-          const a = x - 64,
-            b = y - sign * (69 + strength * 23);
-          const angle =
-            sign * power * (right ? 1 : 0.8) * exp(-(a * a + b * b) / 2600);
-          x += a * (cos(angle) - 1) - b * sin(angle);
-          y += b * (cos(angle) - 1) + a * sin(angle);
-        }
-        if (s === -44) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-    }
-    ctx.stroke();
+    ctx.stroke(side < 0 ? paths.left : paths.right);
     bloom(0, 0, 47, 67, "#e4bdffbf");
     bloom(2, 0, 23, 52, "#fff4ffbb");
     ctx.restore();
   }
 
   // Close, offset contours give the strokes a fine interference texture.
-  const dot = new Path2D();
-  dot.arc(123, -23, 16, 0, Math.PI * 2);
   ctx.save();
-  ctx.shadowColor = "#706eff";
-  ctx.shadowBlur = ctx.canvas.width * 0.009;
-  ctx.fillStyle = "#fffaff";
-  ctx.fill(type, "evenodd");
-  ctx.shadowColor = "#ffbd23";
-  ctx.fillStyle = "#ffdf38";
-  ctx.fill(dot);
+  ctx.resetTransform();
+  ctx.drawImage(lettering, 0, 0);
   ctx.restore();
   ctx.save();
   ctx.lineWidth = 0.6;
@@ -105,17 +124,6 @@ function drawFlow(
     ctx.restore();
   }
   ctx.lineWidth = 0.67;
-  ctx.beginPath();
-  for (let j = -16; j < 38; j++) {
-    for (let x = 0; x <= 480; x += 3) {
-      const y =
-        j * 3.3 +
-        7 * sin(x * 0.042 + j * 0.1) +
-        6 * cos(x * 0.072 - j * 0.09 + strength * 2);
-      if (!x) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-  }
   for (const [shape, ink] of [
     [type, "#5440bc51"],
     [dot, "#98470085"],
@@ -123,7 +131,7 @@ function drawFlow(
     ctx.save();
     ctx.clip(shape, "evenodd");
     ctx.strokeStyle = ink;
-    ctx.stroke();
+    ctx.stroke(paths.lines);
     ctx.restore();
   }
   ctx.restore();
@@ -151,20 +159,43 @@ export default function HeroWordmark({
     const el = canvas.current!;
     const ctx = el.getContext("2d")!;
     const type = new Path2D(letters);
+    const dot = new Path2D();
+    dot.arc(123, -23, 16, 0, Math.PI * 2);
+    const lettering = document.createElement("canvas");
+    // A bounded cache avoids retaining dozens of full-resolution bitmaps.
+    const frames = new Map<number, ReturnType<typeof traceFlow>>();
     let last = -1;
     function paint(value: number) {
       if (value > 0.43) return;
-      const strength = Math.min(1, value / 0.34);
+      const strength = Math.round(Math.min(1, value / 0.34) * 96) / 96;
       const width = Math.round(el.clientWidth * Math.min(devicePixelRatio, 2));
       if (last === strength && width === el.width) return;
       last = strength;
-      if (el.width !== width) {
+      if (lettering.width !== width || el.width !== width || !frames.size) {
         el.width = width;
         el.height = Math.round((width * 340) / 800);
         const ratio = width / 800;
         ctx.setTransform(ratio, 0, 0, ratio, 160 * ratio, 120 * ratio);
+        // The fills and blurred shadows only change when the canvas resizes.
+        lettering.width = width;
+        lettering.height = el.height;
+        const ink = lettering.getContext("2d")!;
+        ink.setTransform(ctx.getTransform());
+        ink.shadowColor = "#706eff";
+        ink.shadowBlur = width * 0.009;
+        ink.fillStyle = "#fffaff";
+        ink.fill(type, "evenodd");
+        ink.shadowColor = "#ffbd23";
+        ink.fillStyle = "#ffdf38";
+        ink.fill(dot);
       }
-      drawFlow(ctx, strength, type);
+      let paths = frames.get(strength);
+      if (!paths) {
+        paths = traceFlow(strength);
+        if (frames.size >= 32) frames.delete(frames.keys().next().value!);
+        frames.set(strength, paths);
+      }
+      drawFlow(ctx, strength, type, dot, lettering, paths);
     }
     onProgress.current = paint;
     paint(0);

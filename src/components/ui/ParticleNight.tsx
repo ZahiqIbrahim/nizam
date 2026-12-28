@@ -3,32 +3,46 @@
 const vertex = `
 attribute vec3 point;
 attribute vec4 tint;
+attribute vec4 motion;
 uniform vec2 viewport;
 uniform float travel,time,scale,pitch,radius;
 uniform vec2 cursor, lag, eye;
-uniform float presence, painting;
+uniform float presence, painting, detail;
 varying vec4 color;
 varying float floating;
 void main(){
-  float seed=tint.a;
+  float seed=abs(tint.a);
   float phase=seed*258.;
   // Independent periods and phases keep neighboring dots from drifting in sync.
-  vec2 rate=vec2(.48,.39)+fract(seed*vec2(73.17,137.43))*vec2(.65,.58);
-  vec2 drift=sin(time*rate+vec2(phase,seed*419.7));
   // World space uses one focal length as the unit of distance. The
   // camera tracks forward with scroll and looks toward the painting.
   float focal=viewport.y*1.16;
   float cameraZ=travel*.116;
   float size;
-  color=vec4(tint.rgb,1.);
+  color=vec4(tint.rgb,tint.a<0.?detail:1.);
   floating=point.z;
+  // Reject projected samples before evaluating waves. Allow for drift, depth
+  // ripples and the pointer shell, including when the cursor is at an edge.
+  if(floating<0.){
+    float z=-point.z-cameraZ;
+    vec2 center=point.xy*(-point.z)+focal*eye*(z/(1.06-cameraZ)-1.);
+    vec2 margin=.012*viewport+.009*focal+pitch+3.*radius*presence;
+    if(any(greaterThan(abs(center),viewport*.5*z+margin))){
+      gl_Position=vec4(2.,2.,2.,1.);
+      gl_PointSize=1.;
+      return;
+    }
+  }
+  vec2 drift=sin(time*motion.xy+vec2(phase,seed*419.7));
   vec3 world;
   if(floating<0.){
-    vec2 uv=point.xy/viewport;
-    float band=uv.x*32.+uv.y*7.8+1.6*sin(uv.y*7.+time*.12)-time*.46;
+    float band=motion.z+1.6*sin(point.y/viewport.y*7.+time*.12)-time*.46;
     float swell=sin(band);
-    float crest=pow(.5+.5*cos(band),10.);
-    float ripple=sin(uv.x*23.-uv.y*9.-time*.26);
+    float crest=.5+.5*cos(band);
+    crest*=crest;
+    float fourth=crest*crest;
+    crest*=fourth*fourth;
+    float ripple=sin(motion.w-time*.26);
     // Back-project the samples onto a relief surface, keeping the
     // source composition intact when viewed from the starting camera.
     float distanceZ=-point.z;
@@ -65,15 +79,17 @@ void main(){
   // Push the cloud into a thin shell around the pointer. Each point
   // follows at a different rate, stretching the rim during quick movements.
   vec2 d=p-cursor+lag*(.08+.46*seed);
-  float dist=length(d);
   float r=radius*presence;
-  if(dist<r*1.85){
+  if(dot(d,d)<r*r*3.4225){
+    float dist=length(d);
     vec2 dir=dist>.01?d/dist:vec2(cos(phase),sin(phase));
     vec2 tangent=vec2(-dir.y,dir.x);
     float u=dist/r;
     float pressure=1.-smoothstep(.15,1.85,u);
     float edge=r*(.88+.17*seed+.035*sin(phase+time*2.));
-    float shell=pow(pow(u,4.)+pow(edge/r,4.),.25);
+    vec2 squared=vec2(u,edge/r);
+    squared*=squared;
+    float shell=sqrt(sqrt(dot(squared,squared)));
     float drift=dot(lag,tangent);
     p+=dir*r*(shell-u)* (1.-smoothstep(1.35,1.85,u));
     p+=tangent*pressure*(.14*r*sin(phase+time*1.6)-drift*.38);
@@ -173,7 +189,28 @@ function samples(img: HTMLImageElement, width: number, height: number) {
       j,
     );
   }
-  return { data: data.subarray(0, end), pitch };
+  // Randomly distribute the fade group to avoid stripes on the sample grid.
+  // A negative seed tags these points at the end of the buffer for fast scrolls.
+  const count = end / 7;
+  const packed = new Float32Array(count * 11);
+  let base = 0,
+    tail = packed.length;
+  for (let j = 0; j < end; j += 7) {
+    const optional = j < next && rand() < 1 / 7;
+    if (optional) tail -= 11;
+    const offset = optional ? tail : base;
+    if (!optional) base += 11;
+    for (let k = 0; k < 6; k++) packed[offset + k] = data[j + k];
+    const seed = data[j + 6];
+    const u = data[j] / width,
+      v = data[j + 1] / height;
+    packed[offset + 6] = optional ? -seed : seed;
+    packed[offset + 7] = 0.48 + ((seed * 73.17) % 1) * 0.65;
+    packed[offset + 8] = 0.39 + ((seed * 137.43) % 1) * 0.58;
+    packed[offset + 9] = u * 32 + v * 7.8;
+    packed[offset + 10] = u * 23 - v * 9;
+  }
+  return { data: packed, pitch, count, fullSpeedCount: base / 11 };
 }
 
 export function paintingOpacity(t: number) {
@@ -222,15 +259,17 @@ export default function ParticleNight({
     for (const [name, size, offset] of [
       ["point", 3, 0],
       ["tint", 4, 12],
+      ["motion", 4, 28],
     ] as const) {
       const id = gl.getAttribLocation(program, name);
       gl.enableVertexAttribArray(id);
-      gl.vertexAttribPointer(id, size, gl.FLOAT, false, 28, offset);
+      gl.vertexAttribPointer(id, size, gl.FLOAT, false, 44, offset);
     }
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     const uniform = (key: string) => gl.getUniformLocation(program, key);
     const travel = uniform("travel"),
+      detail = uniform("detail"),
       painting = uniform("painting"),
       time = uniform("time"),
       eye = uniform("eye"),
@@ -245,6 +284,10 @@ export default function ParticleNight({
       inside = false,
       amount = 0;
     let count = 0,
+      fastCount = 0,
+      density = 1,
+      lastFastFrame = -Infinity,
+      fastUntil = 0,
       frame = 0,
       disposed = false,
       width = 0,
@@ -269,23 +312,41 @@ export default function ParticleNight({
     function release(e: PointerEvent) {
       if (e.pointerType !== "mouse") leave();
     }
-    function resize() {
-      width = el.clientWidth;
-      height = el.clientHeight;
-      const ratio = Math.min(
-        devicePixelRatio,
-        1.6,
-        Math.sqrt(2300000 / (width * height)),
-      );
+    // Change only the drawing buffer. Re-sampling the painting during a
+    // scroll would move the dots and upload a new vertex buffer.
+    let quality = 1;
+    let previousFrame = 0;
+    let slowFrames = 0;
+    let lastScroll = 0;
+    function resizeBuffer() {
+      const ratio =
+        quality *
+        Math.min(devicePixelRatio, 1.6, Math.sqrt(2300000 / (width * height)));
       el.width = Math.round(width * ratio);
       el.height = Math.round(height * ratio);
       gl!.viewport(0, 0, el.width, el.height);
-      const { data, pitch } = samples(img, width, height);
+      gl!.uniform1f(uniform("scale"), ratio);
+    }
+    function resize() {
+      width = el.clientWidth;
+      height = el.clientHeight;
+      quality = 1;
+      slowFrames = 0;
+      resizeBuffer();
+      const {
+        data,
+        pitch,
+        count: total,
+        fullSpeedCount,
+      } = samples(img, width, height);
       gl!.bufferData(gl!.ARRAY_BUFFER, data, gl!.STATIC_DRAW);
-      count = data.length / 7;
+      count = total;
+      fastCount = fullSpeedCount;
+      density = 1;
+      lastFastFrame = -Infinity;
+      fastUntil = 0;
       gl!.uniform2f(uniform("viewport"), width, height);
       gl!.uniform1f(uniform("pitch"), pitch);
-      gl!.uniform1f(uniform("scale"), ratio);
       gl!.uniform1f(
         uniform("radius"),
         Math.min(48, Math.max(23, Math.min(width, height) * 0.046)),
@@ -297,12 +358,47 @@ export default function ParticleNight({
     function draw(now: number) {
       frame = requestAnimationFrame(draw);
       const t = progress.current;
+      const interval = now - previousFrame;
+      previousFrame = now;
+      if (t !== prev && prev >= 0 && !reduced.matches) {
+        if (
+          interval > 0 &&
+          interval < 100 &&
+          Math.abs(t - prev) / interval > 0.0016
+        ) {
+          // A single jump to a section shouldn't dim the painting.
+          if (now - lastFastFrame < 80) fastUntil = now + 110;
+          lastFastFrame = now;
+        }
+        // Ignore isolated stalls and tab switches. Count animation frames,
+        // not draws, since idle rendering is intentionally capped at 30 fps.
+        if (now - lastScroll > 150) slowFrames = 0;
+        lastScroll = now;
+        slowFrames =
+          interval > 23 && interval < 100
+            ? slowFrames + 1
+            : Math.max(0, slowFrames - 0.5);
+        if (slowFrames >= 4 && quality > 0.75) {
+          quality = quality === 1 ? 0.875 : 0.75;
+          resizeBuffer();
+          slowFrames = 0;
+        }
+      } else if (quality < 1 && now - lastScroll > 700) {
+        quality = 1;
+        resizeBuffer();
+        prev = -1;
+      }
       const moving = inside
         ? amount < 0.999 || Math.abs(x - followX) + Math.abs(y - followY) > 0.1
         : amount > 0.001;
       if (t === prev && (reduced.matches || now - last < (moving ? 7 : 32)))
         return;
       const dt = Math.min(80, Math.max(0, now - last));
+      density =
+        now < fastUntil
+          ? Math.max(0, density - dt / 100)
+          : Math.min(1, density + dt / 200);
+      gl!.uniform1f(detail, density);
       prev = t;
       last = now;
       const ease = 1 - Math.exp(-dt / 78);
@@ -332,7 +428,7 @@ export default function ParticleNight({
       gl!.uniform1f(travel, reduced.matches ? 0 : t);
       gl!.uniform1f(time, reduced.matches ? 0 : now / 1000);
       gl!.clear(gl!.COLOR_BUFFER_BIT);
-      gl!.drawArrays(gl!.POINTS, 0, count);
+      gl!.drawArrays(gl!.POINTS, 0, density === 0 ? fastCount : count);
     }
     const observer = new ResizeObserver(() => {
       if (width !== el.clientWidth || height !== el.clientHeight) resize();

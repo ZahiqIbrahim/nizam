@@ -12,6 +12,9 @@ export default function TalkRim() {
     let frame = 0;
     let last = -1;
     let colors: Uint8ClampedArray;
+    const gradients: CanvasGradient[] = [];
+    const pad = 24;
+    let path: Path2D;
 
     // Each row holds the colors around the reference rim at one instant.
     function draw(time: number) {
@@ -22,31 +25,23 @@ export default function TalkRim() {
       if (row === last) return;
       last = row;
       const { width, height } = surface;
-      const pad = 24;
       ctx.clearRect(0, 0, width, height);
       ctx.save();
-      const path = new Path2D();
-      for (const inset of [pad - 2.75, pad + 2.75]) {
-        path.roundRect(
-          inset,
-          inset,
-          width - inset * 2,
-          height - inset * 2,
-          height,
-        );
-      }
       ctx.clip(path, "evenodd");
       ctx.translate(width / 2, height / 2);
       ctx.scale((width - 2 * pad) / (height - 2 * pad), 1);
-      const gradient = ctx.createConicGradient(0, 0, 0);
-      for (let i = 0; i <= spectrum.width; i++) {
-        const k = (row * spectrum.width + (i % spectrum.width)) * 4;
-        gradient.addColorStop(
-          i / spectrum.width,
-          `rgb(${colors[k]} ${colors[k + 1]} ${colors[k + 2]})`,
-        );
+      if (!gradients[row]) {
+        const gradient = ctx.createConicGradient(0, 0, 0);
+        for (let i = 0; i <= spectrum.width; i++) {
+          const k = (row * spectrum.width + (i % spectrum.width)) * 4;
+          gradient.addColorStop(
+            i / spectrum.width,
+            `rgb(${colors[k]} ${colors[k + 1]} ${colors[k + 2]})`,
+          );
+        }
+        gradients[row] = gradient;
       }
-      ctx.fillStyle = gradient;
+      ctx.fillStyle = gradients[row];
       ctx.fillRect(-width, -height, width * 2, height * 2);
       ctx.restore();
       ctx.save();
@@ -60,6 +55,16 @@ export default function TalkRim() {
       cancelAnimationFrame(frame);
       surface.width = surface.clientWidth * 2;
       surface.height = surface.clientHeight * 2;
+      path = new Path2D();
+      for (const inset of [pad - 2.75, pad + 2.75]) {
+        path.roundRect(
+          inset,
+          inset,
+          surface.width - inset * 2,
+          surface.height - inset * 2,
+          surface.height,
+        );
+      }
       last = -1;
       draw(performance.now());
     }

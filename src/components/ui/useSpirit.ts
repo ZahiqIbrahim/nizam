@@ -13,9 +13,44 @@ export function spiritPosition(value: number) {
   return section + t * t * (3 - 2 * t);
 }
 
+// Render the largest glow once, then scale the same texture along the path.
+function glowTexture() {
+  const texture = document.createElement("canvas");
+  const radius = 192;
+  texture.width = texture.height = 2 * radius;
+  const ctx = texture.getContext("2d")!;
+  ctx.translate(radius, radius);
+  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+  for (const [stop, color] of [
+    [0, "#ffffff"],
+    [0.064, "#ffffec"],
+    [0.105, "#fff990"],
+    [0.16, "#ffdf38dc"],
+    [0.31, "#ffc40077"],
+    [0.58, "#ffad0030"],
+    [1, "#ffae0000"],
+  ] as const)
+    glow.addColorStop(stop, color);
+  ctx.fillStyle = glow;
+  ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+  return texture;
+}
+
+const trail = Array.from({ length: 52 }, (_, i) => {
+  const k = 52 - i;
+  const f = k / 52;
+  return {
+    f,
+    x: Math.sin(k * 83.7),
+    y: Math.cos(k * 31.8),
+    ink: "rgba(255,223,112," + (1 - f) * 0.94 + ")",
+  };
+});
+
 // All positions, including the trail, are functions of scroll alone.
 export function useSpirit() {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const glow = useRef<HTMLCanvasElement | null>(null);
   const targets = useRef<Point[]>([]);
   const sceneHeight = useRef(0);
   function measure(panels: HTMLElement[]) {
@@ -53,6 +88,7 @@ export function useSpirit() {
       h = sceneHeight.current;
     ctx.clearRect(0, 0, w, h);
     if (reduced) return;
+    glow.current ??= glowTexture();
     const position = spiritPosition(value);
     const i = Math.min(Math.floor(position), targets.current.length - 2);
     const t = position - i;
@@ -77,10 +113,10 @@ export function useSpirit() {
         y: h / 2 + center.y * scale,
       };
     }
+    // The text keeps moving with the camera even while the light is held.
+    const a = anchor(i, i - value),
+      b = anchor(i + 1, i + 1 - value);
     function curve(u: number) {
-      // The text keeps moving with the camera even while the light is held.
-      const a = anchor(i, i - value),
-        b = anchor(i + 1, i + 1 - value);
       const wave = Math.sin(Math.PI * u);
       const x = a.x + (b.x - a.x) * u;
       const y = a.y + (b.y - a.y) * u;
@@ -109,47 +145,35 @@ export function useSpirit() {
     ctx.globalAlpha = flight;
     const tailLength = Math.min(0.185, t * 0.94, (1 - t) * 1.6);
     // Taper several curved filaments into the same core, with scattered sparks.
-    for (let k = flight > 0 ? 52 : 0; k > 0; k--) {
-      const f = k / 52;
-      const p = curve(t - tailLength * f);
-      const spread = unit * (4 + f * 26);
-      const phase = f * 9 + value * 18;
-      for (let j = 0; j < 3; j++) {
-        const r = (1 - f) * (j === 0 ? 7 : 2) * unit;
-        const shift = j === 0 ? 0 : Math.sin(phase + j * 2.4) * spread * 0.46;
-        ctx.fillStyle = j === 0 ? "#ffad001c" : "#ffdf6659";
+    if (flight > 0)
+      for (const { f, x, y, ink } of trail) {
+        const p = curve(t - tailLength * f);
+        const spread = unit * (4 + f * 26);
+        const phase = f * 9 + value * 18;
+        for (let j = 0; j < 3; j++) {
+          const r = (1 - f) * (j === 0 ? 7 : 2) * unit;
+          const shift = j === 0 ? 0 : Math.sin(phase + j * 2.4) * spread * 0.46;
+          ctx.fillStyle = j === 0 ? "#ffad001c" : "#ffdf6659";
+          ctx.beginPath();
+          ctx.arc(p.x + shift * 0.54, p.y + shift, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = ink;
         ctx.beginPath();
-        ctx.arc(p.x + shift * 0.54, p.y + shift, r, 0, Math.PI * 2);
+        ctx.arc(
+          p.x + spread * x,
+          p.y + spread * y,
+          unit * (0.55 + 1.1 * (1 - f)),
+          0,
+          Math.PI * 2,
+        );
         ctx.fill();
       }
-      ctx.fillStyle = "rgba(255,223,112," + (1 - f) * 0.94 + ")";
-      ctx.beginPath();
-      ctx.arc(
-        p.x + spread * Math.sin(k * 83.7),
-        p.y + spread * Math.cos(k * 31.8),
-        unit * (0.55 + 1.1 * (1 - f)),
-        0,
-        Math.PI * 2,
-      );
-      ctx.fill();
-    }
     ctx.globalAlpha = energy;
     ctx.translate(head.x, head.y);
     const radius =
       unit * (0.38 + 0.62 * energy) * (80 + 11 * Math.sin(t * Math.PI));
-    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
-    for (const [stop, color] of [
-      [0, "#ffffff"],
-      [0.064, "#ffffec"],
-      [0.105, "#fff990"],
-      [0.16, "#ffdf38dc"],
-      [0.31, "#ffc40077"],
-      [0.58, "#ffad0030"],
-      [1, "#ffae0000"],
-    ] as const)
-      glow.addColorStop(stop, color);
-    ctx.fillStyle = glow;
-    ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+    ctx.drawImage(glow.current, -radius, -radius, radius * 2, radius * 2);
     ctx.restore();
   }
   return { canvas, measure, draw };

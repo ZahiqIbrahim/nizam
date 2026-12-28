@@ -1,22 +1,35 @@
 import { useEffect, useRef } from "react";
+import { handRenderer } from "./handRenderer";
 
 // Stable origins and arrival times let reverse scrolling retrace each path.
-function createPaths(count: number) {
+function createPaths(points: Float32Array) {
   let seed = 157;
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   }
-  return Array.from({ length: count }, () => ({
-    // Scatter around the moving hand in reference-image coordinates.
-    offsetX: (random() + random() - 1) * 54,
-    offsetY: (random() + random() - 1) * 42,
-    arrival: 0.48 + random() * 0.52,
-    phaseX: random() * Math.PI * 2,
-    phaseY: random() * Math.PI * 2,
-    speedX: 0.28 + random() * 0.46,
-    speedY: 0.24 + random() * 0.41,
-  }));
+  return Array.from({ length: points.length / 3 }, (_, i) => {
+    const offsetX = (random() + random() - 1) * 54;
+    const offsetY = (random() + random() - 1) * 42;
+    const arrival = 0.48 + random() * 0.52;
+    const phaseX = random() * Math.PI * 2;
+    const light = points[i * 3 + 2] / 231;
+    const wave = Math.sin(phaseX);
+    return {
+      // Scatter around the moving hand in reference-image coordinates.
+      offsetX,
+      offsetY,
+      arrival,
+      phaseX,
+      light,
+      depth: 0.92 + 0.08 * light + 0.025 * wave,
+      intensity: Math.pow(light, 0.85) * 1.26,
+      push: 1.08 + 0.09 * wave,
+      phaseY: random() * Math.PI * 2,
+      speedX: 0.28 + random() * 0.46,
+      speedY: 0.24 + random() * 0.41,
+    };
+  });
 }
 
 // Rotate around each palm so the wrist and fingers drift as a unit.
@@ -50,11 +63,12 @@ export default function ParticleHands({
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const el = canvas.current!;
-    const ctx = el.getContext("2d")!;
+    let vertices = new Float32Array(0);
+    let ratio = 1;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const controller = new AbortController();
     let points = new Float32Array(0);
-    let paths = createPaths(0);
+    let paths = createPaths(points);
     // Each particle has its own displacement and velocity relative to the hand.
     let motion = new Float32Array(0);
     let pointer: { x: number; y: number } | null = null;
@@ -88,17 +102,16 @@ export default function ParticleHands({
     glow.addColorStop(1, "#5534e100");
     brush.fillStyle = glow;
     brush.fillRect(0, 0, 32, 32);
+    const renderer = handRenderer(el, sprite);
 
     function resize() {
       motion.fill(0);
       leave();
       width = el.clientWidth;
       height = el.clientHeight;
-      const ratio = Math.min(2, devicePixelRatio);
+      ratio = Math.min(2, devicePixelRatio);
       el.width = Math.round(width * ratio);
       el.height = Math.round(height * ratio);
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      ctx.globalCompositeOperation = "lighter";
       previous = -1;
       update();
     }
@@ -112,7 +125,7 @@ export default function ParticleHands({
       const damping = Math.exp(-dt * 13);
       previous = view;
       last = now;
-      ctx.clearRect(0, 0, width, height);
+      let end = 0;
       const time = reduced.matches ? 0 : now * 0.001;
       const scale = Math.min(
         (width / 1163) * (width < height ? 1.26 : 1.02),
@@ -127,17 +140,15 @@ export default function ParticleHands({
       const robot = floatingPose(time, true, reduced.matches);
       const human = floatingPose(time, false, reduced.matches);
       for (let j = 0; j < points.length; j += 3) {
+        const path = paths[j / 3];
+        const { light, depth, phaseX: phase } = path;
         const x = points[j],
-          y = points[j + 1],
-          light = points[j + 2] / 231;
+          y = points[j + 1];
         if (!light) continue;
         const side = x < 600 ? -1 : 1;
         const pose = side < 0 ? robot : human;
         const rotatedX = x * pose.cos - y * pose.sin + pose.x;
         const rotatedY = x * pose.sin + y * pose.cos + pose.y;
-        const path = paths[j / 3];
-        const phase = path.phaseX;
-        const depth = 0.92 + 0.08 * light + 0.025 * Math.sin(phase);
         const perspective = depth / (depth + 0.12 * (1 - view));
         const handX =
           width / 2 +
@@ -164,10 +175,7 @@ export default function ParticleHands({
             dy = py - pointer.y;
           const separation = Math.sqrt(dx * dx + dy * dy);
           if (separation < radius * 1.6) {
-            const push = Math.max(
-              0,
-              radius * (1.08 + 0.09 * Math.sin(phase)) - separation * 0.77,
-            );
+            const push = Math.max(0, radius * path.push - separation * 0.77);
             const angle = Math.atan2(dy, dx) + 0.21 * Math.sin(phase + time);
             targetX = Math.cos(angle) * push;
             targetY = Math.sin(angle) * push;
@@ -190,20 +198,16 @@ export default function ParticleHands({
           Math.max(1.45, scale * (2.15 + 1.25 * light)) *
           perspective *
           (1 - 0.22 * scatter);
-        ctx.globalAlpha = Math.min(
+        vertices[end++] = px;
+        vertices[end++] = py;
+        vertices[end++] = diameter;
+        vertices[end++] = Math.min(
           1,
-          Math.pow(light, 0.85) *
-            1.26 *
+          path.intensity *
             (0.89 + 0.08 * Math.sin(phase + time * path.speedY) + glowBoost),
         );
-        ctx.drawImage(
-          sprite,
-          px - diameter / 2,
-          py - diameter / 2,
-          diameter,
-          diameter,
-        );
       }
+      renderer.draw(vertices, end, ratio);
     }
 
     function update(value = progress) {
@@ -226,7 +230,7 @@ export default function ParticleHands({
       .then((data) => {
         if (!controller.signal.aborted) {
           points = new Float32Array(new Uint16Array(data));
-          paths = createPaths(points.length / 3);
+          paths = createPaths(points);
           // Break up the robot's sampled rows, even once the scatter settles.
           // Seeded offsets keep the same fine grain when returning to the hands.
           for (let j = 0; j < points.length; j += 3) {
@@ -236,6 +240,12 @@ export default function ParticleHands({
             points[j + 1] += path.offsetY / 9;
           }
           motion = new Float32Array((points.length / 3) * 4);
+          vertices = new Float32Array(motion.length);
+          // Compile the GPU draw pipeline while the hands are still hidden.
+          if (!view) {
+            vertices[2] = 1;
+            renderer.draw(vertices, 4, ratio);
+          }
           update();
         }
       })
@@ -254,6 +264,7 @@ export default function ParticleHands({
     return () => {
       controller.abort();
       cancelAnimationFrame(frame);
+      renderer.dispose();
       observer.disconnect();
       onProgress.current = () => {};
       reduced.removeEventListener("change", resize);
