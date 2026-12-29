@@ -1,0 +1,12 @@
+﻿studio.webp https://images.unsplash.com/photo-1497366754035-f200968a6e72
+living.webp https://images.unsplash.com/photo-1600210492486-724fe5c67fb0
+dining.webp https://images.unsplash.com/photo-1600607687920-4e2a09cf159d
+red.webp https://images.unsplash.com/photo-1542291026-7eec264c27ff
+street.webp https://images.unsplash.com/photo-1460353581641-37baddab0fa2
+black.webp https://images.unsplash.com/photo-1543508282-6319a3e2621f
+amber.webp https://images.unsplash.com/photo-1608571423902-eed4a5ad8108
+type.webp https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b
+sandal.webp https://images.unsplash.com/photo-1556228578-8c89e6adf883
+brew.webp https://images.unsplash.com/photo-1442512595331-e89e73853f31
+beans.webp https://images.unsplash.com/photo-1447933601403-0c6688de566e
+cups.webp https://images.unsplash.com/photo-1495474472287-4d71bcdd2085

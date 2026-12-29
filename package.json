@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "admin": "node --env-file-if-exists=admin/.env admin/server.mjs",
+    "admin:demo": "node admin/server.mjs --demo",
+    "test:admin": "node --test admin/test.mjs",
     "build": "tsc && vite build",
     "preview": "vite preview"
   },

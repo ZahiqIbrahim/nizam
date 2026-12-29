@@ -4,15 +4,17 @@ import { services } from "../src/services";
 import { waveY, wordmarkPaths } from "../src/wordmark";
 import "../src/glass-buttons.css";
 import "./portfolio.css";
+import { setupGallery } from "./marketing";
 
 const back = document.querySelector<HTMLAnchorElement>("#back")!;
-const caption = back.lastElementChild!;
-caption.replaceChildren(...Array.from(caption.textContent!, (letter, i) => {
-  const span = document.createElement("span");
-  span.textContent = letter;
-  span.style.animationDelay = `${i * 0.115}s`;
-  return span;
-}));
+document.querySelectorAll(".projects > span").forEach((caption) => {
+  caption.replaceChildren(...Array.from(caption.textContent!, (letter, i) => {
+    const span = document.createElement("span");
+    span.textContent = letter;
+    span.style.animationDelay = `${i * 0.115}s`;
+    return span;
+  }));
+});
 
 // Restore the previous scroll position when arriving from the main page.
 const fromHome = document.referrer.split(/[?#]/)[0] === back.href && history.length > 1;
@@ -119,7 +121,7 @@ function render(advance = false) {
 
 function schedule() {
   clearInterval(timer);
-  if (!reduced.matches && !document.hidden) {
+  if (!reduced.matches && !document.hidden && !document.querySelector("main")!.inert) {
     timer = window.setInterval(() => render(true), 2000);
   }
 }
@@ -137,15 +139,10 @@ for (const service of services) {
       <span class="pocket"></span>
     </span>`;
   button.querySelector(".folder-title")!.textContent = service.title;
-  button.setAttribute("aria-pressed", "false");
-  button.onclick = () => {
-    button.setAttribute(
-      "aria-pressed",
-      String(button.getAttribute("aria-pressed") !== "true"),
-    );
-  };
   folders.append(button);
+  button.dataset.service = service.title.toLowerCase().replaceAll(" ", "-");
 }
+setupGallery(folders.querySelectorAll("button"), schedule);
 
 reduced.onchange = () => {
   track

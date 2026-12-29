@@ -1,0 +1,103 @@
+[
+  {
+    "service": "digital-marketing",
+    "slug": "quiet-spaces",
+    "title": "Quiet Spaces",
+    "frames": [
+      {
+        "title": "Living Light",
+        "caption": "Sunlight leads the eye from the gallery wall to a seat by the window.",
+        "image": "living.webp",
+        "alt": "Sunlight across a living room with a gallery wall"
+      },
+      {
+        "title": "Glass Lines",
+        "caption": "Steel frames repeat down the corridor, turning a walk through the studio into a study of depth.",
+        "image": "studio.webp",
+        "alt": "A studio corridor framed by black steel and glass"
+      },
+      {
+        "title": "At the Table",
+        "caption": "Soft shadows bring out the grain of the stone and the curves of each chair.",
+        "image": "dining.webp",
+        "alt": "A stone dining table beside an open staircase"
+      }
+    ]
+  },
+  {
+    "service": "digital-marketing",
+    "slug": "off-track",
+    "title": "Off Track",
+    "frames": [
+      {
+        "title": "Color Shift",
+        "caption": "A short campaign reel cuts between three colorways, from studio red to street white and back to black.",
+        "video": "color-shift.mp4",
+        "image": "red.webp",
+        "alt": "Red running shoe against a red backdrop"
+      },
+      {
+        "title": "Street Level",
+        "caption": "A low crop puts the sole and its air cushion at the center of the street shot.",
+        "image": "street.webp",
+        "alt": "White sneakers worn on the street"
+      },
+      {
+        "title": "After Dark",
+        "caption": "A single side light picks out the seams and texture of the black upper.",
+        "image": "black.webp",
+        "alt": "Black sneaker in a monochrome studio"
+      }
+    ]
+  },
+  {
+    "service": "digital-marketing",
+    "slug": "skin-study",
+    "title": "Skin Study",
+    "frames": [
+      {
+        "title": "Amber Light",
+        "caption": "Bands of sunlight draw attention to the warm glass of the serum bottle.",
+        "image": "amber.webp",
+        "alt": "Amber dropper bottle in striped sunlight"
+      },
+      {
+        "title": "Fine Print",
+        "caption": "A close crop puts the packaging typography at the center of this product post.",
+        "image": "type.webp",
+        "alt": "White skincare packaging with black lettering"
+      },
+      {
+        "title": "Shoreline",
+        "caption": "Pale sand and scattered shells frame the final shot in the skincare series.",
+        "image": "sandal.webp",
+        "alt": "A white skincare bottle on sand and shells"
+      }
+    ]
+  },
+  {
+    "service": "digital-marketing",
+    "slug": "first-pour",
+    "title": "First Pour",
+    "frames": [
+      {
+        "title": "Slow Drip",
+        "caption": "The first pour catches the light as it passes through the paper filter.",
+        "image": "brew.webp",
+        "alt": "Coffee being brewed through a paper filter"
+      },
+      {
+        "title": "The Roast",
+        "caption": "A full frame of roasted beans brings the color and texture of the blend into focus.",
+        "image": "beans.webp",
+        "alt": "Close-up of roasted coffee beans"
+      },
+      {
+        "title": "Table Talk",
+        "caption": "Three cups meet over the counter to close the morning series.",
+        "image": "cups.webp",
+        "alt": "Three cups of coffee held together"
+      }
+    ]
+  }
+]

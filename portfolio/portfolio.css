@@ -125,12 +125,17 @@ h1 span {
   background-clip: text;
 }
 #back {
-  --pill-height: 2.25em;
-  font-size: clamp(14px, 1.1vw, 18px);
-  padding: 0 1em;
   position: fixed;
   left: max(var(--edge), env(safe-area-inset-left));
   bottom: max(2.5dvh, 12px, env(safe-area-inset-bottom));
+}
+.projects:is(#back, .work-back) {
+  --pill-height: 2.25em;
+  font-family: inherit;
+  font-size: clamp(14px, 1.1vw, 18px);
+  padding: 0 1em;
+  border: none;
+  cursor: pointer;
   margin: 0;
   text-decoration: none;
   background-color: #100f20ed;
@@ -285,6 +290,10 @@ h1 span {
     --entry: translateX(7vw);
     animation-delay: 90ms;
     animation-duration: 1100ms;
+  }
+  #back {
+    --entry: translateY(2dvh);
+    animation: portfolio-arrive 650ms ease-out 450ms backwards;
   }
   #folders button {
     --entry: translateY(12dvh);

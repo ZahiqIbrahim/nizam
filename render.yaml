@@ -1,0 +1,26 @@
+﻿services:
+  - type: web
+    name: nizam-portfolio-admin
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: node --check admin/server.mjs && node --check admin/editor.js
+    startCommand: node admin/server.mjs
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - admin/**
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: "24.18.0"
+      - key: GITHUB_REPOSITORY
+        value: ZahiqIbrahim/nizam
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false
