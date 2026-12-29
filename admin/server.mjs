@@ -44,8 +44,8 @@ export function adminServer({
     );
   } else {
     check(
-      password?.length >= 16,
-      "Set ADMIN_PASSWORD to a unique password of at least 16 characters.",
+      password?.length >= 10,
+      "Set ADMIN_PASSWORD to a unique password of at least 10 characters.",
     );
   }
   const salt = localHash

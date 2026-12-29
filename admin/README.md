@@ -17,7 +17,7 @@ To run the publishing service locally, set the four settings below and `GITHUB_R
 | Render secret | Value |
 | --- | --- |
 | ADMIN_EMAIL | Email address for the admin account |
-| ADMIN_PASSWORD | A unique random password of at least 16 characters for the single admin account |
+| ADMIN_PASSWORD | A unique random password of at least 10 characters for the single admin account |
 | GITHUB_TOKEN | The repository token from step 2 |
 | CLOUDINARY_URL | The Cloudinary connection URL from the API Keys page, formatted as `cloudinary://API_KEY:API_SECRET@CLOUD_NAME` |
 

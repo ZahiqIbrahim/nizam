@@ -111,17 +111,24 @@ test("publish only the catalog and reject stale writes", async () => {
 });
 
 test("login, origin checks, protected uploads and logout", async (t) => {
-  const password = randomUUID();
+  const password = randomUUID().replaceAll("-", "").slice(0, 10);
   const store = {
     read: () => ({ revision: "main1", projects: seed }),
   };
   const email = "admin@example.com";
-  const server = adminServer({ store, cloud, email, password, secure: false });
+  assert.throws(
+    () => adminServer({ store, cloud, email, password: password.slice(1) }),
+    /at least 10 characters/,
+  );
+  const server = adminServer({ store, cloud, email, password });
   const credentials = JSON.stringify({ email, password });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => server.close());
   const origin = "http://127.0.0.1:" + server.address().port;
-  const headers = { origin, "x-nizam-editor": "1" };
+  const headers = {
+    origin: origin.replace("http:", "https:"),
+    "x-nizam-editor": "1",
+  };
   const post = (path, body, extra) =>
     fetch(origin + "/api/" + path, {
       method: "POST",
@@ -147,6 +154,7 @@ test("login, origin checks, protected uploads and logout", async (t) => {
   assert.equal(result.status, 200);
   const cookie = result.headers.get("set-cookie");
   assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /Secure/);
   headers.cookie = cookie.split(";")[0];
   assert.equal((await read()).status, 200);
   assert.equal((await post("sign-upload", "hello")).status, 400);
