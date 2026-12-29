@@ -414,7 +414,7 @@ $("publish").onclick = () =>
     }
     if (
       !confirm(
-        "Upload new media to Cloudinary and publish all services to main? Media will be public. Removed files remain in Cloudinary.",
+        "Publish all services? New uploads will be public. Removed or replaced media will be deleted from Cloudinary if no project still uses it.",
       )
     )
       return;
@@ -444,6 +444,13 @@ $("publish").onclick = () =>
     receipts.clear();
     clearMedia();
     select();
+    if (result.cleanupPending) {
+      status(
+        `Catalog published. Cloudinary could not delete ${result.cleanupPending} file(s). Publish again to retry.`,
+        true,
+      );
+      return;
+    }
     status(
       unchanged
         ? "Already up to date."

@@ -175,7 +175,14 @@ export function github({ repo, token, request = fetch }) {
         sha: commit.sha,
         force: false,
       });
-      return { revision: commit.sha, projects };
+      return {
+        revision: commit.sha,
+        projects,
+        removed: [...before].filter(
+          (name) =>
+            !after.has(name) && name.startsWith("https://res.cloudinary.com/"),
+        ),
+      };
     },
   };
 }

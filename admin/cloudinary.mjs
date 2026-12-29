@@ -2,7 +2,7 @@
 import { check } from "./github.mjs";
 
 // Only sign parameters built here. Never accept arbitrary transformations or IDs.
-export function cloudinary(value) {
+export function cloudinary(value, request = fetch) {
   const configError = "Set CLOUDINARY_URL in the admin service environment.";
   check(URL.canParse(value), configError);
   const url = new URL(value);
@@ -26,6 +26,44 @@ export function cloudinary(value) {
   }
 
   return {
+    async destroy(file) {
+      const asset = new URL(file);
+      const match =
+        /^\/(image|video)\/upload\/v\d+\/(nizam\/\1-[a-f0-9-]{36})\.(webp|mp4)$/.exec(
+          asset.pathname.slice(cloud.length + 1),
+        );
+      check(
+        asset.origin === "https://res.cloudinary.com" &&
+          asset.pathname.startsWith("/" + cloud + "/") &&
+          match,
+        "Only this account's portfolio uploads can be deleted.",
+      );
+      const [, kind, public_id] = match;
+      const fields = {
+        invalidate: "true",
+        public_id,
+        timestamp: String(Math.floor(Date.now() / 1000)),
+      };
+      const response = await request(
+        "https://api.cloudinary.com/v1_1/" + cloud + "/" + kind + "/destroy",
+        {
+          method: "POST",
+          redirect: "error",
+          signal: AbortSignal.timeout(12000),
+          body: new URLSearchParams({
+            ...fields,
+            api_key: key,
+            signature: sign(fields),
+          }),
+        },
+      );
+      check(
+        response.ok &&
+          ["ok", "not found"].includes((await response.json()).result),
+        "Cloudinary could not remove this file.",
+        502,
+      );
+    },
     issue(type) {
       check(type === "image/webp" || type === "video/mp4", "Use WebP or MP4.");
       const kind = type === "video/mp4" ? "video" : "image";

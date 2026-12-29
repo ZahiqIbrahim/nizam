@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { cloudinary } from "./cloudinary.mjs";
-import { github, manifest, validate } from "./github.mjs";
+import { github, manifest, Problem, validate } from "./github.mjs";
 import { adminServer } from "./server.mjs";
 import seed from "../portfolio/projects.json" with { type: "json" };
 
@@ -57,6 +57,13 @@ test("sign only supported media and verify the provider receipt", () => {
 
 test("publish only the catalog and reject stale writes", async () => {
   const calls = [];
+  const poster = cloud.verify(
+    receipt(cloud.issue("image/webp").fields.public_id),
+  );
+  const clip = cloud.verify(receipt(cloud.issue("video/mp4").fields.public_id));
+  const shared = cloud.verify(
+    receipt(cloud.issue("image/webp").fields.public_id),
+  );
   const old = [
     {
       service: "digital-marketing",
@@ -64,6 +71,15 @@ test("publish only the catalog and reject stale writes", async () => {
       slug: "example",
       frames: [
         { title: "Sample", caption: "", alt: "Desk", image: "desk.webp" },
+        {
+          title: "Clip",
+          caption: "",
+          alt: "Studio",
+          image: poster,
+          video: clip,
+        },
+        { title: "One", caption: "", alt: "Coast", image: shared },
+        { title: "Two", caption: "", alt: "Coast", image: shared },
       ],
     },
   ];
@@ -92,13 +108,16 @@ test("publish only the catalog and reject stale writes", async () => {
     receipt(cloud.issue("image/webp").fields.public_id),
   );
   next[0].frames[0].image = image;
+  next[0].frames.splice(1, 2);
   const uploads = new Set([image]);
   await assert.rejects(store.publish("outdated", next, uploads), {
     status: 409,
   });
   await assert.rejects(store.publish("main1", next, new Map()));
   assert.equal(calls.filter((c) => c.body).length, 0);
-  assert.equal((await store.publish("main1", next, uploads)).revision, "main2");
+  const result = await store.publish("main1", next, uploads);
+  assert.equal(result.revision, "main2");
+  assert.deepEqual(result.removed, [poster, clip]);
   const [tree, commit, ref] = calls.slice(-3);
   assert.equal(tree.body.base_tree, "base");
   assert.deepEqual(
@@ -108,6 +127,94 @@ test("publish only the catalog and reject stale writes", async () => {
   assert.deepEqual(JSON.parse(tree.body.tree[0].content), next);
   assert.deepEqual(commit.body.parents, ["main1"]);
   assert.deepEqual(ref.body, { sha: "main2", force: false });
+});
+
+test("Cloudinary cleanup signs scoped image and video deletions and invalidates the CDN", async () => {
+  const calls = [];
+  const provider = cloudinary(
+    "cloudinary://123:" + secret + "@sample",
+    async (url, options) => {
+      calls.push(url);
+      assert.equal(options.method, "POST");
+      const fields = options.body;
+      assert.equal(fields.get("invalidate"), "true");
+      const signed =
+        "invalidate=true&public_id=" +
+        fields.get("public_id") +
+        "&timestamp=" +
+        fields.get("timestamp");
+      assert.equal(
+        fields.get("signature"),
+        createHash("sha256")
+          .update(signed + secret)
+          .digest("hex"),
+      );
+      return Response.json({ result: calls.length === 1 ? "ok" : "not found" });
+    },
+  );
+  for (const kind of ["image", "video"]) {
+    const asset = provider.verify(
+      receipt("nizam/" + kind + "-" + randomUUID()),
+    );
+    await assert.rejects(
+      provider.destroy(asset.replace("/sample/", "/other/")),
+    );
+    await assert.rejects(provider.destroy(asset.replace("/nizam/", "/other/")));
+    await provider.destroy(asset);
+  }
+  assert.deepEqual(
+    calls,
+    ["image", "video"].map(
+      (kind) => "https://api.cloudinary.com/v1_1/sample/" + kind + "/destroy",
+    ),
+  );
+});
+
+test("only clean up after a successful publish, retrying failed deletes", async (t) => {
+  const password = randomUUID();
+  const email = "admin@example.com";
+  const file = cloud.verify(receipt(cloud.issue("video/mp4").fields.public_id));
+  const calls = [];
+  const server = adminServer({
+    password,
+    email,
+    secure: false,
+    store: {
+      async publish(revision) {
+        if (revision === "stale") throw new Problem("Conflict", 409);
+        return {
+          revision: "new",
+          projects: [],
+          removed: revision === "old" ? [file] : [],
+        };
+      },
+    },
+    cloud: {
+      async destroy(name) {
+        calls.push(name);
+        if (calls.length === 1) throw new Error("Provider unavailable");
+      },
+    },
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const origin = "http://127.0.0.1:" + server.address().port;
+  const headers = { origin, "x-nizam-editor": "1" };
+  const post = (path, data) =>
+    fetch(origin + "/api/" + path, {
+      headers,
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  const login = await post("login", { email, password });
+  headers.cookie = login.headers.get("set-cookie").split(";")[0];
+  assert.equal((await post("publish", { revision: "stale" })).status, 409);
+  assert.deepEqual(calls, []);
+  const first = await post("publish", { revision: "old" });
+  assert.equal((await first.json()).cleanupPending, 1);
+  const retry = await post("publish", { revision: "new" });
+  assert.equal((await retry.json()).cleanupPending, 0);
+  assert.deepEqual(calls, [file, file]);
 });
 
 test("login, origin checks, protected uploads and logout", async (t) => {

@@ -55,6 +55,48 @@ export function adminServer({
     ? Buffer.from(localHash.split(":")[1], "hex")
     : scryptSync(password, salt, 64);
   const sessions = new Map();
+  const pendingCleanup = new Set();
+  let publishing = false;
+
+  async function publish(payload, session) {
+    check(
+      !publishing,
+      "Another publish is in progress. Try again shortly.",
+      409,
+    );
+    publishing = true;
+    try {
+      // Only the server-side diff of a successful commit can authorize deletion.
+      const result = await store.publish(
+        payload.revision,
+        payload.projects,
+        session.uploads,
+      );
+      for (const file of result.removed ?? []) pendingCleanup.add(file);
+      const identity = (file) => file.replace(/\/upload\/v\d+\//, "/upload/");
+      const active = new Set([...files(result.projects)].map(identity));
+      const queue = [...pendingCleanup];
+      async function clean() {
+        while (queue.length) {
+          const file = queue.pop();
+          try {
+            if (!active.has(identity(file))) await cloud.destroy(file);
+            pendingCleanup.delete(file);
+          } catch {
+            // The commit already succeeded. Retry unresolved files on the next publish.
+            console.warn("Cloudinary cleanup incomplete");
+          }
+        }
+      }
+      await Promise.all(
+        Array.from({ length: Math.min(queue.length, 4) }, clean),
+      );
+      session.uploads.clear();
+      return result;
+    } finally {
+      publishing = false;
+    }
+  }
   const cookie = secure ? "__Host-nizam" : "nizam-local";
   const cookieFlags =
     "; Path=/; HttpOnly; SameSite=Strict" + (secure ? "; Secure" : "");
@@ -140,7 +182,12 @@ export function adminServer({
       function remember(catalog) {
         session.revision = catalog.revision;
         session.files = files(catalog.projects);
-        send({ revision: catalog.revision, projects: catalog.projects, demo });
+        send({
+          revision: catalog.revision,
+          projects: catalog.projects,
+          demo,
+          cleanupPending: pendingCleanup.size,
+        });
       }
       if (req.method === "GET" && path === "/api/projects")
         return remember(await store.read());
@@ -181,11 +228,7 @@ export function adminServer({
         } catch {
           throw new Problem("Invalid or oversized catalog.");
         }
-        const result = await store.publish(
-          payload.revision,
-          payload.projects,
-          session.uploads,
-        );
+        const result = await publish(payload, session);
         return remember(result);
       }
       throw new Problem("Not found.", 404);

@@ -13,6 +13,39 @@ function asset(file: string, width = 1600) {
 }
 const number = (i: number) => String(i + 1).padStart(2, "0");
 
+// Start warming the gallery on portfolio entry, before a folder is opened.
+// Keep the actual video elements so playback can use their existing buffers.
+const videos = new Map<string, HTMLVideoElement>();
+function preloadGallery() {
+  const images = new Set<string>();
+  for (const project of catalog) {
+    images.add(asset(project.frames[0].image, 160));
+    for (const item of project.frames) {
+      images.add(asset(item.image, 900));
+      if (!item.video) {
+        images.add(asset(item.image, 1600));
+        continue;
+      }
+      const url = asset(item.video, 900);
+      if (videos.has(url)) continue;
+      const video = document.createElement("video");
+      video.muted = video.defaultMuted = video.loop = video.playsInline = true;
+      video.controls = false;
+      video.disablePictureInPicture = true;
+      video.disableRemotePlayback = true;
+      video.preload = "auto";
+      video.src = url;
+      video.load();
+      videos.set(url, video);
+    }
+  }
+  for (const url of images) {
+    const image = new Image();
+    image.fetchPriority = "low";
+    image.src = url;
+  }
+}
+
 export function setupGallery(
   folders: NodeListOf<HTMLButtonElement>,
   schedule: () => void,
@@ -36,7 +69,10 @@ export function setupGallery(
   let project = projects[0];
   let selection = 0;
   let frame = 0;
-  let lastStep = 0;
+  let lastWheel = -Infinity;
+  let wheelDistance = 0;
+  let advanced = false;
+  preloadGallery();
   const wrap = (n: number) =>
     (n + project.frames.length) % project.frames.length;
 
@@ -45,13 +81,10 @@ export function setupGallery(
     mode: "poster" | "inline" | "full" | "thumb" = "poster",
   ) {
     const width = mode === "thumb" ? 160 : mode === "full" ? 1600 : 900;
-    if (item.video && (mode === "inline" || mode === "full")) {
-      const video = document.createElement("video");
-      video.muted = video.loop = mode === "inline";
+    if (item.video && mode === "inline") {
+      const video = videos.get(asset(item.video, width))!;
       video.poster = asset(item.image, width);
-      video.src = asset(item.video, width);
-      video.controls = mode === "full";
-      video.autoplay = video.playsInline = true;
+      video.autoplay = true;
       video.setAttribute("aria-label", item.alt);
       return video;
     }
@@ -66,13 +99,7 @@ export function setupGallery(
   preview.onclick = (e) => {
     if (e.target === preview) preview.close();
   };
-  preview.onclose = () => {
-    preview.querySelector("img, video")?.remove();
-    reel
-      .querySelector("video")
-      ?.play()
-      .catch(() => {});
-  };
+  preview.onclose = () => preview.querySelector("img")?.remove();
 
   function selectProject(i: number) {
     const hash = indexPath + "/" + projects[i].slug;
@@ -87,7 +114,7 @@ export function setupGallery(
       step(wrap(i - frame) === 1 ? 1 : -1);
       return;
     }
-    reel.querySelector("video")?.pause();
+    if (project.frames[i].video) return;
     preview.append(media(project.frames[i], "full"));
     preview.showModal();
   }
@@ -99,29 +126,43 @@ export function setupGallery(
     button.className = "work-card";
     button.type = "button";
     button.append(media(item));
-    if (item.video) button.classList.add("has-video");
     button.onclick = () => open(i);
     return button;
   }
 
   function position(button: HTMLButtonElement, offset: number) {
     button.style.setProperty("--slot", String(offset));
-    button.tabIndex = offset === 0 ? 0 : -1;
-    button.inert = Math.abs(offset) > 1;
     const item = project.frames[wrap(frame + offset)];
+    const playing = !!item.video && offset === 0;
+    button.tabIndex = offset === 0 && !playing ? 0 : -1;
+    button.inert = Math.abs(offset) > 1;
+    button.disabled = playing;
     button.setAttribute(
       "aria-label",
-      (offset ? "View " : "Enlarge ") + item.alt,
+      (offset ? "View " : playing ? "" : "Enlarge ") + item.alt,
     );
     if (item.video) {
-      const play = offset === 0 && !reduced.matches;
-      if (play !== !!button.querySelector("video")) {
-        button.replaceChildren(media(item, play ? "inline" : "poster"));
+      const current = button.querySelector("video");
+      if (playing !== !!current) {
+        current?.pause();
+        button.replaceChildren(media(item, playing ? "inline" : "poster"));
       }
     }
   }
 
   function update() {
+    const video = reel.querySelector("video");
+    if (video)
+      video.play().catch(() => {
+        if (!video.isConnected || view.inert) return;
+        view.addEventListener(
+          "pointerdown",
+          () => {
+            if (video.isConnected && !view.inert) video.play().catch(() => {});
+          },
+          { once: true },
+        );
+      });
     counter.value = number(frame) + " / " + number(project.frames.length - 1);
     Array.from(index.children).forEach((thumb, i) => {
       thumb.setAttribute("aria-current", String(i === selection));
@@ -178,8 +219,8 @@ export function setupGallery(
     home.inert = active;
     view.inert = !active;
     schedule();
+    reel.querySelector("video")?.pause();
     if (!next) {
-      reel.querySelector("video")?.pause();
       folder.focus({ preventScroll: true });
       return;
     }
@@ -269,15 +310,20 @@ export function setupGallery(
   view.addEventListener(
     "wheel",
     (event) => {
-      if (
-        index.contains(event.target as Node) ||
-        event.ctrlKey ||
-        Math.abs(event.deltaY) < 3 ||
-        performance.now() - lastStep < 420
-      )
-        return;
-      lastStep = performance.now();
-      step(Math.sign(event.deltaY));
+      if (event.ctrlKey || !event.deltaY || view.inert) return;
+      // A trackpad can send momentum events long after the fingers lift.
+      // Count the entire burst, including its tiny tail, as a single gesture.
+      const now = performance.now();
+      if (now - lastWheel > 220) {
+        wheelDistance = 0;
+        advanced = index.contains(event.target as Node);
+      }
+      lastWheel = now;
+      if (advanced) return;
+      wheelDistance += event.deltaY * (event.deltaMode === 0 ? 1 : 32);
+      if (Math.abs(wheelDistance) < 16) return;
+      advanced = true;
+      step(Math.sign(wheelDistance));
     },
     { passive: true },
   );

@@ -114,15 +114,10 @@ main[inert] {
 .work-card[inert] {
   opacity: 0;
 }
-.has-video:has(img)::after {
-  content: "▶";
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: white;
-  font-size: 2rem;
-  text-shadow: 0 1px 8px #0005;
+.work-card:disabled,
+.work-card video {
+  pointer-events: none;
+  opacity: 1;
 }
 .work-index {
   top: 50%;
@@ -185,7 +180,7 @@ main[inert] {
 #work-preview::backdrop {
   background: #100f20ef;
 }
-#work-preview :is(img, video) {
+#work-preview img {
   display: block;
   max-width: 96vw;
   max-height: 90dvh;
