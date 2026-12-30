@@ -119,5 +119,44 @@
         "alt": "test"
       }
     ]
+  },
+  {
+    "service": "digital-marketing",
+    "slug": "the-8th-1",
+    "title": "the.8th.1",
+    "frames": [
+      {
+        "title": "the.8th.1",
+        "caption": "From zero to thriving, the.8th.1 is an Instagram account we’ve built, managed, and grown from the ground up, turning consistent effort into remarkable growth.",
+        "image": "https://res.cloudinary.com/q2nhffhu/image/upload/v1798645399/nizam/image-27dc2a6b-6408-4475-9611-6fa4d5ad38bf.webp",
+        "alt": "img"
+      },
+      {
+        "title": "100K SOON",
+        "caption": "Now on the verge of hitting 100K!",
+        "image": "https://res.cloudinary.com/q2nhffhu/image/upload/v1798645397/nizam/image-a490b1e1-eff8-4a1f-a240-e4bb789be841.webp",
+        "alt": "img"
+      },
+      {
+        "title": "12 Million",
+        "caption": "12 million views. A viral success story.",
+        "image": "https://res.cloudinary.com/q2nhffhu/image/upload/v1798645402/nizam/image-57011932-8839-4b66-a02f-59836b2f75e5.webp",
+        "alt": "img",
+        "video": "https://res.cloudinary.com/q2nhffhu/video/upload/v1798645410/nizam/video-291130ec-b3b4-4b94-adf8-2bbaf999bf3a.mp4"
+      },
+      {
+        "title": "AESTHETICS",
+        "caption": "We didn’t just build a brand, we gave it an identity that stands out.",
+        "image": "https://res.cloudinary.com/q2nhffhu/image/upload/v1798645412/nizam/image-b9e73dd2-e9b5-4ee7-abee-9fbbeea584e0.webp",
+        "alt": "img"
+      },
+      {
+        "title": "15 Million",
+        "caption": "15 million views. A viral success story.",
+        "image": "https://res.cloudinary.com/q2nhffhu/image/upload/v1798645414/nizam/image-8791ca61-bdd2-4ef9-a15b-7ad1d388c7b4.webp",
+        "alt": "img",
+        "video": "https://res.cloudinary.com/q2nhffhu/video/upload/v1798645446/nizam/video-c0d4833d-edb6-4fab-af98-2c7872933e57.mp4"
+      }
+    ]
   }
 ]
