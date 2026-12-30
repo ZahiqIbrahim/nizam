@@ -1,4 +1,5 @@
 import { catalog, type Frame } from "./projects";
+import { deckIndex, galleryWheel, swipeDirection } from "../src/deck-input";
 import "./marketing.css";
 
 function asset(file: string, width = 1600) {
@@ -6,9 +7,14 @@ function asset(file: string, width = 1600) {
     return import.meta.env.BASE_URL + "portfolio/marketing/" + file;
   }
   const format = file.endsWith(".mp4") ? "f_mp4" : "f_auto";
+  // This screen recording has player controls baked into the opening and ending.
+  // Deliver its uninterrupted loop without modifying the original upload.
+  const trim = file.endsWith("/video-b09f3694-9586-4921-8409-0577542d8962.mp4")
+    ? "so_3.4,du_5/"
+    : "";
   return file.replace(
     "/upload/",
-    `/upload/c_limit,w_${width},q_auto,${format}/`,
+    `/upload/${trim}c_limit,w_${width},q_auto,${format}/`,
   );
 }
 const number = (i: number) => String(i + 1).padStart(2, "0");
@@ -58,36 +64,34 @@ export function setupGallery(
   const back = view.querySelector<HTMLButtonElement>(".work-back")!;
   const reel = view.querySelector<HTMLElement>(".work-reel")!;
   const index = view.querySelector("nav")!;
-  const counter = view.querySelector("output")!;
   const title = view.querySelector<HTMLElement>(".work-title")!;
+  const lettering = document.createElement("span");
+  title.append(lettering);
+  // Fit each title across the space behind the media as fonts and viewports change.
+  const fitTitle = () => {
+    if (!lettering.offsetWidth) return;
+    lettering.style.scale = String(
+      0.92 * Math.min(1, title.clientWidth / lettering.offsetWidth),
+    );
+  };
+  const observer = new ResizeObserver(fitTitle);
+  observer.observe(title);
+  observer.observe(lettering);
   const copy = view.querySelector<HTMLElement>(".work-copy")!;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const preview = document.querySelector<HTMLDialogElement>("#work-preview")!;
-  const controls = view.querySelectorAll<HTMLButtonElement>(
-    ".work-controls button",
-  );
   let project = projects[0];
   let selection = 0;
   let frame = 0;
-  let lastWheel = -Infinity;
-  let wheelDistance = 0;
-  let advanced = false;
+  let wheel = galleryWheel(step);
+  let startY: number | undefined;
+  const stepDuration = 940;
+  view.style.setProperty("--step-time", stepDuration + "ms");
+  let titleTimer = 0;
   preloadGallery();
-  const wrap = (n: number) =>
-    (n + project.frames.length) % project.frames.length;
 
-  function media(
-    item: Frame,
-    mode: "poster" | "inline" | "full" | "thumb" = "poster",
-  ) {
+  function media(item: Frame, mode: "poster" | "full" | "thumb" = "poster") {
     const width = mode === "thumb" ? 160 : mode === "full" ? 1600 : 900;
-    if (item.video && mode === "inline") {
-      const video = videos.get(asset(item.video, width))!;
-      video.poster = asset(item.image, width);
-      video.autoplay = true;
-      video.setAttribute("aria-label", item.alt);
-      return video;
-    }
     const image = new Image();
     image.src = asset(item.image, width);
     image.alt = item.alt;
@@ -109,101 +113,116 @@ export function setupGallery(
     (index.children[i] as HTMLButtonElement).focus({ preventScroll: true });
   }
 
-  function open(i: number) {
-    if (i !== frame) {
-      step(wrap(i - frame) === 1 ? 1 : -1);
-      return;
-    }
-    if (project.frames[i].video) return;
-    preview.append(media(project.frames[i], "full"));
-    preview.showModal();
+  function attachClip(button: HTMLButtonElement, item: Frame) {
+    const source = videos.get(asset(item.video!, 900))!;
+    const clip = source.parentNode
+      ? (source.cloneNode() as HTMLVideoElement)
+      : source;
+    clip.defaultMuted = clip.muted = clip.loop = clip.playsInline = true;
+    clip.disablePictureInPicture = clip.disableRemotePlayback = true;
+    clip.setAttribute("aria-hidden", "true");
+    clip.onplaying = () => clip.classList.add("playing");
+    clip.onpause = () => clip.classList.remove("playing");
+    button.append(clip);
   }
 
-  function card(offset: number) {
-    const i = wrap(frame + offset);
+  function playVisible() {
+    if (view.inert || document.hidden) return;
+    reel.querySelectorAll("video").forEach((video) => {
+      if (video.paused && !video.closest("[inert]")) {
+        video.play().catch(() => {}); // Retry blocked playback on the next interaction.
+      }
+    });
+  }
+  function pauseClips() {
+    reel.querySelectorAll("video").forEach((video) => video.pause());
+  }
+  view.addEventListener("pointerdown", playVisible);
+  document.addEventListener("visibilitychange", () =>
+    document.hidden ? pauseClips() : playVisible(),
+  );
+
+  const radius = 3;
+  function card(i: number) {
     const item = project.frames[i];
+    const row = document.createElement("div");
+    row.className = "work-row";
+    const label = document.createElement("div");
+    label.className = "row-caption";
+    label.setAttribute("aria-hidden", "true");
+    const name = document.createElement("span");
+    name.textContent = item.title;
+    label.append(name, number(i));
     const button = document.createElement("button");
     button.className = "work-card";
     button.type = "button";
+    row.append(label, button);
     button.append(media(item));
-    button.onclick = () => open(i);
-    return button;
+    button.onclick = () => {
+      if (i !== frame) return step(i - frame);
+      if (item.video) return;
+      preview.append(media(item, "full"));
+      preview.showModal();
+    };
+    position(row, i - frame);
+    return row;
   }
 
-  function position(button: HTMLButtonElement, offset: number) {
-    button.style.setProperty("--slot", String(offset));
-    const item = project.frames[wrap(frame + offset)];
-    const playing = !!item.video && offset === 0;
-    button.tabIndex = offset === 0 && !playing ? 0 : -1;
-    button.inert = Math.abs(offset) > 1;
-    button.disabled = playing;
+  function position(row: HTMLElement, offset: number) {
+    row.dataset.slot = String(Math.max(-radius, Math.min(radius, offset)));
+    const button = row.querySelector("button")!;
+    const item = project.frames[frame + offset];
+    const centeredVideo = !!item.video && offset === 0;
+    row.inert = Math.abs(offset) >= radius;
+    if (row.inert && item.video) button.querySelector("video")?.pause();
+    button.tabIndex = offset === 0 && !centeredVideo ? 0 : -1;
+    button.disabled = centeredVideo;
     button.setAttribute(
       "aria-label",
-      (offset ? "View " : playing ? "" : "Enlarge ") + item.alt,
+      (offset ? "View " : centeredVideo ? "" : "Enlarge ") + item.alt,
     );
-    if (item.video) {
-      const current = button.querySelector("video");
-      if (playing !== !!current) {
-        current?.pause();
-        button.replaceChildren(media(item, playing ? "inline" : "poster"));
-      }
-    }
+    if (item.video && !row.inert && !button.querySelector("video"))
+      attachClip(button, item);
   }
 
   function update() {
-    const video = reel.querySelector("video");
-    if (video)
-      video.play().catch(() => {
-        if (!video.isConnected || view.inert) return;
-        view.addEventListener(
-          "pointerdown",
-          () => {
-            if (video.isConnected && !view.inert) video.play().catch(() => {});
-          },
-          { once: true },
-        );
-      });
-    counter.value = number(frame) + " / " + number(project.frames.length - 1);
     Array.from(index.children).forEach((thumb, i) => {
       thumb.setAttribute("aria-current", String(i === selection));
     });
     const item = project.frames[frame];
-    copy.querySelector("small")!.textContent =
-      project.title + (item.video ? " / Video" : " / Photo");
+    copy.querySelector("small")!.textContent = project.title;
     copy.querySelector("h2")!.textContent = item.title;
     copy.querySelector("p")!.textContent = item.caption;
-    title.textContent = item.title;
+    lettering.textContent = item.title;
+    fitTitle();
     if (!reduced.matches) {
-      for (const element of [title, copy]) {
-        element.animate(
-          [
-            { opacity: 0, transform: "translateY(12px)" },
-            { opacity: 1, transform: "none" },
-          ],
-          { duration: 460, easing: "ease-out" },
-        );
-      }
+      copy.animate(
+        [
+          { opacity: 0, transform: "translateY(12px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 460, easing: "ease-out" },
+      );
     }
   }
 
-  // Recycle the offscreen slot so visible frames rotate continuously across the seam.
   function step(direction: number) {
-    if (!project || project.frames.length < 2) return;
+    if (!project || view.inert) return;
+    view.classList.toggle("scrolling-down", direction > 0);
+    const next = deckIndex(frame, project.frames.length, direction);
+    if (next === frame) return;
     const focused = reel.contains(document.activeElement);
-    frame = wrap(frame + direction);
-    if (direction > 0) {
-      reel.firstElementChild!.remove();
-      reel.append(card(2));
-    } else {
-      reel.lastElementChild!.remove();
-      reel.prepend(card(-2));
-    }
+    frame = next;
     reel
-      .querySelectorAll("button")
-      .forEach((button, i) => position(button, i - 2));
+      .querySelectorAll<HTMLElement>(".work-row")
+      .forEach((row, i) => position(row, i - frame));
+    playVisible();
     if (focused)
-      reel.querySelectorAll("button")[2].focus({ preventScroll: true });
-    update();
+      reel.querySelectorAll("button")[frame].focus({ preventScroll: true });
+    // The lettering switches when the new row crosses the central baseline.
+    clearTimeout(titleTimer);
+    if (reduced.matches) update();
+    else titleTimer = window.setTimeout(update, stepDuration * 0.4);
   }
 
   function show() {
@@ -219,7 +238,10 @@ export function setupGallery(
     home.inert = active;
     view.inert = !active;
     schedule();
-    reel.querySelector("video")?.pause();
+    pauseClips();
+    clearTimeout(titleTimer);
+    wheel = galleryWheel(step);
+    startY = undefined;
     if (!next) {
       folder.focus({ preventScroll: true });
       return;
@@ -236,6 +258,7 @@ export function setupGallery(
     project = selected ?? projects[0];
     selection = projects.indexOf(project);
     frame = 0;
+    view.classList.remove("scrolling-down");
     view.classList.toggle("empty", !project);
     view.classList.toggle("single", project?.frames.length === 1);
     if (index.dataset.service !== folder.dataset.service) {
@@ -251,21 +274,16 @@ export function setupGallery(
     }
     if (!project) {
       reel.replaceChildren();
-      title.textContent = "";
+      lettering.textContent = "";
       copy.querySelector("small")!.textContent = folder.textContent!.trim();
       copy.querySelector("h2")!.textContent = "No projects yet";
       copy.querySelector("p")!.textContent = "";
       back.focus({ preventScroll: true });
       return;
     }
-    const offsets = project.frames.length === 1 ? [0] : [-2, -1, 0, 1, 2];
-    reel.replaceChildren(
-      ...offsets.map((offset) => {
-        const button = card(offset);
-        position(button, offset);
-        return button;
-      }),
-    );
+    reel.replaceChildren();
+    project.frames.forEach((_, i) => reel.append(card(i)));
+    playVisible();
     update();
     back.focus({ preventScroll: true });
   }
@@ -287,8 +305,6 @@ export function setupGallery(
       show();
     }
   };
-  controls[0].onclick = () => step(-1);
-  controls[1].onclick = () => step(1);
   window.addEventListener("popstate", show);
   window.addEventListener("keydown", (event) => {
     if (
@@ -307,34 +323,28 @@ export function setupGallery(
       step(["ArrowDown", "ArrowRight"].includes(event.key) ? 1 : -1);
     }
   });
-  view.addEventListener(
+  window.addEventListener(
     "wheel",
     (event) => {
-      if (event.ctrlKey || !event.deltaY || view.inert) return;
-      // A trackpad can send momentum events long after the fingers lift.
-      // Count the entire burst, including its tiny tail, as a single gesture.
-      const now = performance.now();
-      if (now - lastWheel > 220) {
-        wheelDistance = 0;
-        advanced = index.contains(event.target as Node);
-      }
-      lastWheel = now;
-      if (advanced) return;
-      wheelDistance += event.deltaY * (event.deltaMode === 0 ? 1 : 32);
-      if (Math.abs(wheelDistance) < 16) return;
-      advanced = true;
-      step(Math.sign(wheelDistance));
+      if (view.inert || preview.open) return;
+      if (
+        index.contains(event.target as Node) &&
+        index.scrollHeight > index.clientHeight
+      )
+        return;
+      wheel(event);
     },
-    { passive: true },
+    { passive: false, capture: true },
   );
-  let startY = 0;
   view.ontouchstart = (e) => {
-    startY = e.touches[0].clientY;
+    startY = e.touches.length === 1 ? e.touches[0].clientY : undefined;
   };
   view.ontouchend = (e) => {
+    if (startY === undefined) return;
     const distance = startY - e.changedTouches[0].clientY;
-    if (!index.contains(e.target as Node) && Math.abs(distance) > 30)
-      step(Math.sign(distance));
+    startY = undefined;
+    const direction = swipeDirection(distance);
+    if (direction && !index.contains(e.target as Node)) step(direction);
   };
   show();
   view.hidden = false;

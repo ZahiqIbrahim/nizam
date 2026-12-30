@@ -12,6 +12,7 @@ import "@fontsource-variable/manrope/index.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
 
+import { deckIndex, deckWheel, swipeDirection } from "./deck-input";
 import { services } from "./services";
 
 function ServiceDeck({ index }: { index: number }) {
@@ -21,26 +22,11 @@ function ServiceDeck({ index }: { index: number }) {
   const deck = useRef<HTMLDivElement>(null);
   const touchY = useRef(0);
   function step(direction: number) {
-    setCenter((current) =>
-      Math.max(0, Math.min(count - 1, current + direction)),
-    );
+    setCenter((current) => deckIndex(current, count, direction));
   }
   useEffect(() => {
     const el = deck.current!;
-    let last = -Infinity;
-    let accumulated = 0;
-    function wheel(event: WheelEvent) {
-      if (event.ctrlKey || !event.deltaY) return;
-      event.preventDefault();
-      const now = performance.now();
-      if (now - last < 580) return;
-      accumulated += event.deltaY * (event.deltaMode === 0 ? 1 : 32);
-      if (Math.abs(accumulated) < 24) return;
-      const direction = Math.sign(accumulated);
-      step(direction);
-      accumulated = 0;
-      last = now;
-    }
+    const wheel = deckWheel(step);
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
   }, [count]);
@@ -85,7 +71,8 @@ function ServiceDeck({ index }: { index: number }) {
       }}
       onTouchEnd={(e) => {
         const dy = touchY.current - e.changedTouches[0].clientY;
-        if (Math.abs(dy) > 25) step(Math.sign(dy));
+        const direction = swipeDirection(dy);
+        if (direction) step(direction);
       }}
       onKeyDown={(e) => {
         if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
