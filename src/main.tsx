@@ -7,7 +7,7 @@ import HeroWordmark from "@/components/ui/HeroWordmark";
 import ProjectInquiry from "@/components/ui/ProjectInquiry";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState, useRef, type CSSProperties } from "react";
-import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import ParticleNight, { paintingOpacity } from "@/components/ui/ParticleNight";
 import "@fontsource-variable/manrope/index.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
@@ -157,6 +157,26 @@ function SocialLinks() {
 }
 const names = ["Home", ...services.map((s) => s.title), "About"];
 const ids = names.map((n) => n.toLowerCase().replaceAll(" ", "-"));
+function ProjectsButtonFace({ label, bubble }: { label: string; bubble: number }) {
+  return (
+    <>
+      <NavGlass bubble={bubble} />
+      <span className="project-grid" aria-hidden>
+        {Array.from({ length: 49 }, (_, index) => (
+          <span key={index} style={{ animationDelay: `${Math.hypot((index % 7) - 3, Math.floor(index / 7) - 3) * 0.19}s` }} />
+        ))}
+      </span>
+      <span aria-hidden>
+        {Array.from(label, (letter, index) => (
+          <span key={index} style={{ animationDelay: `${index * 0.115}s` }}>
+            {letter === " " ? "\u00a0" : letter}
+          </span>
+        ))}
+      </span>
+    </>
+  );
+}
+
 function Wordmark() {
   return (
     <span className="word" aria-label="nizam">
@@ -509,8 +529,14 @@ function App() {
                     brands reach people, build digital products and automate
                     everyday work with AI.
                   </p>
-                  <button className="talk" onClick={contact}>
-                    Start a project <ArrowUpRight size={18} />
+                  <button
+                    type="button"
+                    className="projects start-project"
+                    style={{ "--lens": 'url("#bubble-glass-12")' } as CSSProperties}
+                    onClick={contact}
+                    aria-label="Start a project"
+                  >
+                    <ProjectsButtonFace label="Start a project" bubble={12} />
                   </button>
                   <SocialLinks />
                 </>
@@ -532,31 +558,7 @@ function App() {
                     onClick={openPortfolio}
                     aria-label="Projects"
                   >
-                    <NavGlass bubble={7 + i} />
-                    <span className="project-grid" aria-hidden>
-                      {Array.from({ length: 49 }, (_, index) => {
-                        const x = (index % 7) - 3;
-                        const y = Math.floor(index / 7) - 3;
-                        return (
-                          <span
-                            key={index}
-                            style={{
-                              animationDelay: `${Math.hypot(x, y) * 0.19}s`,
-                            }}
-                          />
-                        );
-                      })}
-                    </span>
-                    <span aria-hidden>
-                      {Array.from("Projects", (letter, index) => (
-                        <span
-                          key={index}
-                          style={{ animationDelay: `${index * 0.115}s` }}
-                        >
-                          {letter}
-                        </span>
-                      ))}
-                    </span>
+                    <ProjectsButtonFace label="Projects" bubble={7 + i} />
                   </a>
                 </>
               )}

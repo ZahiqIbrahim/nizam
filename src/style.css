@@ -477,6 +477,7 @@ dialog::backdrop {
   text-shadow: 0 0 20px #ffce6748;
 }
 .project-inquiry {
+  --inquiry-purple: #b99aff;
   display: grid;
   gap: 16px;
   margin-top: 28px;
@@ -491,7 +492,7 @@ dialog::backdrop {
   width: 100%;
   min-width: 0;
   padding: 10px 14px;
-  border: 1px solid #b8ccff38;
+  border: 1px solid #a485e673;
   border-radius: 12px;
   background: linear-gradient(145deg, #d8e5ff0c, #02081977);
   font-size: 16px;
@@ -501,20 +502,23 @@ dialog::backdrop {
   color: #bec6d5;
 }
 .project-inquiry input:focus-visible {
-  border-color: var(--gold);
-  outline: 1px solid var(--gold);
+  border-color: var(--inquiry-purple);
+  outline: 1px solid var(--inquiry-purple);
   outline-offset: 2px;
 }
 .project-inquiry .talk {
-  justify-content: space-between;
+  justify-content: center;
   margin-top: 4px;
-  border-color: #ffdb8670;
-  background: linear-gradient(145deg, #e8c07124, #12203b54 66%, #b1ceff20);
-  box-shadow: inset 0 1px 6px #fff2;
+  border-color: #b99aff94;
+  background: linear-gradient(125deg, #594098, #302353 58%, #493373);
+  box-shadow: inset 0 1px 0 #e2ccff5c, 0 6px 18px #120a2b80;
+  font-weight: 700;
 }
 .project-inquiry .talk:enabled:is(:hover, :focus-visible) {
-  border-color: var(--gold);
-  box-shadow: inset 0 1px 9px #ffdb8633, 0 0 16px #ffdb8622;
+  color: white;
+  border-color: var(--inquiry-purple);
+  outline-color: var(--inquiry-purple);
+  box-shadow: inset 0 1px 8px #d2b5ff44, 0 0 16px #a879ff55;
 }
 .project-inquiry button:disabled {
   opacity: .65;
@@ -878,6 +882,12 @@ article h2 em {
 }
 #about article {
   padding-bottom: clamp(0px, 40vh - 160px, 25vh);
+}
+#about .start-project {
+  margin-bottom: 0;
+}
+#about .start-project::after {
+  content: none;
 }
 .about-socials {
   display: flex;

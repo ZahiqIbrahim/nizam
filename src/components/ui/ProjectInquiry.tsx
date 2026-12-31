@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from "react";
-import { ArrowUpRight } from "lucide-react";
 
 const accessKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY?.trim();
 
@@ -91,8 +90,7 @@ export default function ProjectInquiry({ email }: { email?: string }) {
         type="submit"
         disabled={!accessKey || status === "sending"}
       >
-        {status === "sending" ? "Sending…" : "Submit inquiry"}{" "}
-        <ArrowUpRight size={18} aria-hidden="true" />
+        {status === "sending" ? "Sending…" : "Submit inquiry"}
       </button>
       <div className="inquiry-feedback" role="status">
         {!accessKey && (
