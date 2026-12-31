@@ -6,6 +6,7 @@ export type Frame = {
   image: string;
   alt: string;
   video?: string; // Optional MP4 filename. The image doubles as its poster.
+  crop?: { x: number; y: number; zoom: number; fit: boolean };
 };
 
 type Project = {

@@ -90,12 +90,25 @@ export function setupGallery(
   let titleTimer = 0;
   preloadGallery();
 
+  function applyCrop(
+    media: HTMLImageElement | HTMLVideoElement,
+    crop: Frame["crop"],
+  ) {
+    if (!crop) return;
+    const position = `${crop.x}% ${crop.y}%`;
+    media.style.objectFit = crop.fit ? "contain" : "cover";
+    media.style.objectPosition = crop.fit ? "center" : position;
+    media.style.transformOrigin = position;
+    media.style.scale = crop.fit ? "1" : String(crop.zoom);
+  }
+
   function media(item: Frame, mode: "poster" | "full" | "thumb" = "poster") {
     const width = mode === "thumb" ? 160 : mode === "full" ? 1600 : 900;
     const image = new Image();
     image.src = asset(item.image, width);
     image.alt = item.alt;
     image.draggable = false;
+    if (mode === "poster") applyCrop(image, item.crop);
     return image;
   }
 
@@ -121,6 +134,7 @@ export function setupGallery(
     clip.defaultMuted = clip.muted = clip.loop = clip.playsInline = true;
     clip.disablePictureInPicture = clip.disableRemotePlayback = true;
     clip.setAttribute("aria-hidden", "true");
+    applyCrop(clip, item.crop);
     clip.onplaying = () => clip.classList.add("playing");
     clip.onpause = () => clip.classList.remove("playing");
     button.append(clip);

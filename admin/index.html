@@ -104,6 +104,47 @@
             <section id="frame" hidden>
               <div>
                 <div id="preview"></div>
+                <fieldset id="crop-controls">
+                  <legend>Gallery crop</legend>
+                  <p>Drag inside the square to reposition the media.</p>
+                  <p id="crop-summary" aria-live="polite"></p>
+                  <label
+                    >Zoom<input
+                      id="crop-zoom"
+                      type="range"
+                      min="1"
+                      max="3"
+                      step="0.01"
+                      value="1"
+                  /></label>
+                  <label
+                    >Horizontal position<input
+                      id="crop-x"
+                      type="range"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value="50"
+                  /></label>
+                  <label
+                    >Vertical position<input
+                      id="crop-y"
+                      type="range"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value="50"
+                  /></label>
+                  <div class="row">
+                    <button type="button" id="crop-fit" aria-pressed="false">
+                      Fit whole media
+                    </button>
+                    <button type="button" id="crop-reset">Reset crop</button>
+                    <button type="button" id="crop-play" hidden>
+                      Play video
+                    </button>
+                  </div>
+                </fieldset>
                 <div class="row">
                   <button id="replace">Replace</button
                   ><button class="danger" id="remove">Remove</button>

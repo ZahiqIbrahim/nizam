@@ -52,6 +52,24 @@ export function validate(input) {
     );
     return name;
   }
+  function crop(value) {
+    check(value && typeof value === "object", "Invalid media crop.");
+    const { x, y, zoom, fit } = value;
+    check(
+      Number.isFinite(x) &&
+        x >= 0 &&
+        x <= 100 &&
+        Number.isFinite(y) &&
+        y >= 0 &&
+        y <= 100 &&
+        Number.isFinite(zoom) &&
+        zoom >= 1 &&
+        zoom <= 3 &&
+        typeof fit === "boolean",
+      "Invalid media crop.",
+    );
+    return { x, y, zoom, fit };
+  }
   return input.map((p) => {
     check(services.includes(p?.service), "Choose a service.");
     const slug = text(p.slug, 80, "project URL");
@@ -75,6 +93,7 @@ export function validate(input) {
         image: file(f.image, ".webp"),
         alt: text(f.alt, 180, "media description"),
         ...(f.video ? { video: file(f.video, ".mp4") } : {}),
+        ...(f.crop === undefined ? {} : { crop: crop(f.crop) }),
       })),
     };
   });

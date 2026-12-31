@@ -199,6 +199,117 @@ function sidebar() {
   $("earlier").disabled = list[0] === project;
   $("later").disabled = list.at(-1) === project;
 }
+const centeredCrop = { x: 50, y: 50, zoom: 1, fit: false };
+const cropWindow = $("preview");
+let cropDrag;
+
+function cropMetrics() {
+  const image = cropWindow.querySelector("img");
+  const video = cropWindow.querySelector("video");
+  const width = video?.videoWidth || image?.naturalWidth;
+  const height = video?.videoHeight || image?.naturalHeight;
+  if (!width || !height) return;
+  const zoom = (frame.crop || centeredCrop).zoom;
+  return {
+    width: zoom * Math.max(1, width / height),
+    height: zoom * Math.max(1, height / width),
+  };
+}
+
+function showCrop() {
+  if (!frame) return;
+  const { x, y, zoom, fit } = frame.crop || centeredCrop;
+  const position = x + "% " + y + "%";
+  for (const media of cropWindow.children) {
+    media.style.objectFit = fit ? "contain" : "cover";
+    media.style.objectPosition = fit ? "center" : position;
+    media.style.transformOrigin = position;
+    media.style.scale = fit ? "1" : String(zoom);
+  }
+  const metrics = cropMetrics();
+  for (const [key, size] of [
+    ["x", "width"],
+    ["y", "height"],
+    ["zoom", null],
+  ]) {
+    const slider = $("crop-" + key);
+    slider.value = String({ x, y, zoom }[key]);
+    slider.disabled = fit || !!(size && metrics && metrics[size] <= 1.001);
+  }
+  $("crop-fit").textContent = fit ? "Fill square" : "Fit whole media";
+  $("crop-fit").setAttribute("aria-pressed", String(fit));
+  const summary = fit
+    ? "Whole media visible. Empty space may appear around it."
+    : metrics
+      ? Math.round(100 - 100 / (metrics.width * metrics.height)) +
+        "% of the original area is cropped."
+      : "Loading crop preview…";
+  if ($("crop-summary").textContent !== summary)
+    $("crop-summary").textContent = summary;
+}
+
+function updateCrop(patch) {
+  frame.crop = { ...(frame.crop || centeredCrop), ...patch };
+  showCrop();
+}
+
+for (const key of ["x", "y", "zoom"]) {
+  $("crop-" + key).oninput = (event) => {
+    updateCrop({ [key]: Number(event.target.value) });
+    changed();
+  };
+}
+$("crop-fit").onclick = () => {
+  updateCrop({ fit: !(frame.crop || centeredCrop).fit });
+  changed();
+};
+$("crop-reset").onclick = () => {
+  delete frame.crop;
+  showCrop();
+  changed();
+};
+cropWindow.onpointerdown = (event) => {
+  if (!frame || frame.crop?.fit || !event.isPrimary || event.button !== 0)
+    return;
+  const metrics = cropMetrics();
+  if (!metrics) return;
+  const { x, y } = frame.crop || centeredCrop;
+  cropDrag = {
+    pointer: event.pointerId,
+    frame,
+    x,
+    y,
+    metrics,
+    left: event.clientX,
+    top: event.clientY,
+  };
+  cropWindow.setPointerCapture(event.pointerId);
+};
+cropWindow.onpointermove = (event) => {
+  if (cropDrag?.pointer !== event.pointerId || cropDrag.frame !== frame) return;
+  const { x, y, left, top, metrics } = cropDrag;
+  const size = cropWindow.clientWidth;
+  const clamp = (n) => Math.min(100, Math.max(0, n));
+  updateCrop({
+    x:
+      metrics.width > 1.001
+        ? clamp(
+            x - (100 * (event.clientX - left)) / (size * (metrics.width - 1)),
+          )
+        : x,
+    y:
+      metrics.height > 1.001
+        ? clamp(
+            y - (100 * (event.clientY - top)) / (size * (metrics.height - 1)),
+          )
+        : y,
+  });
+  changed();
+};
+cropWindow.onlostpointercapture = () => {
+  cropDrag = undefined;
+};
+
 function select(p = group()[0], item = p?.frames[0]) {
   project = p;
   frame = item;
@@ -222,15 +333,40 @@ function select(p = group()[0], item = p?.frames[0]) {
   $("right").disabled = pos === list.length - 1;
   $("position").textContent =
     pos + 1 + " of " + list.length + (pos ? "" : " · Cover");
-  const preview = document.createElement(frame.video ? "video" : "img");
-  if (frame.video) {
-    preview.controls = true;
-    preview.poster = src(frame.image);
-    preview.preload = "none";
-  }
-  preview.src = src(frame.video || frame.image);
+  const preview = new Image();
+  preview.onload = showCrop;
+  preview.src = src(frame.image);
   preview.alt = frame.alt;
-  $("preview").append(preview);
+  preview.draggable = false;
+  cropWindow.append(preview);
+  const playback = $("crop-play");
+  playback.hidden = !frame.video;
+  playback.textContent = "Play video";
+  playback.onclick = null;
+  if (frame.video) {
+    const clip = document.createElement("video");
+    clip.muted = clip.playsInline = clip.loop = true;
+    clip.preload = "none";
+    clip.hidden = true;
+    clip.src = src(frame.video);
+    clip.onloadedmetadata = showCrop;
+    cropWindow.append(clip);
+    playback.onclick = async () => {
+      if (!clip.paused) {
+        clip.pause();
+        playback.textContent = "Play video";
+        return;
+      }
+      try {
+        await clip.play();
+        clip.hidden = false;
+        playback.textContent = "Pause video";
+      } catch {
+        status("Could not play this preview. Try an H.264 MP4.", true);
+      }
+    };
+  }
+  showCrop();
   for (const key of ["title", "caption", "alt"]) $(key).value = frame[key];
 }
 $("service").onchange = () => select();
@@ -349,6 +485,7 @@ $("upload").onchange = () =>
     const image = await poster(file, video);
     const item = replacing ? frame : { title: "", caption: "", alt: "" };
     item.image = image;
+    delete item.crop;
     if (video) item.video = keep(file);
     else delete item.video;
     if (!replacing) project.frames.push(item);
