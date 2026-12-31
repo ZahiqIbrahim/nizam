@@ -4,9 +4,10 @@ import TalkRim from "@/components/ui/TalkRim";
 import DropdownOrbs from "@/components/ui/DropdownOrbs";
 import { spiritPosition, useSpirit } from "@/components/ui/useSpirit";
 import HeroWordmark from "@/components/ui/HeroWordmark";
+import ProjectInquiry from "@/components/ui/ProjectInquiry";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState, useRef, type CSSProperties } from "react";
-import { ArrowUpRight, ChevronDown, Menu, X, Copy, Check } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
 import ParticleNight, { paintingOpacity } from "@/components/ui/ParticleNight";
 import "@fontsource-variable/manrope/index.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
@@ -94,7 +95,66 @@ function ServiceDeck({ index }: { index: number }) {
     </div>
   );
 }
-const email = import.meta.env.VITE_CONTACT_EMAIL || "hello@nizam.example";
+const contactEmail = import.meta.env.VITE_CONTACT_EMAIL?.trim();
+
+function SocialLinks() {
+  const links = [
+    {
+      label: "Instagram",
+      href: import.meta.env.VITE_INSTAGRAM_URL?.trim(),
+      icon: (
+        <>
+          <defs>
+            <linearGradient id="about-instagram-gradient" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop stopColor="#feda75" />
+              <stop offset=".32" stopColor="#fa7e1e" />
+              <stop offset=".58" stopColor="#d62976" />
+              <stop offset=".82" stopColor="#962fbf" />
+              <stop offset="1" stopColor="#4f5bd5" />
+            </linearGradient>
+          </defs>
+          <g fill="none" stroke="url(#about-instagram-gradient)" strokeWidth="2">
+            <rect x="3" y="3" width="18" height="18" rx="5" />
+            <circle cx="12" cy="12" r="4" />
+            <circle cx="17.3" cy="6.8" r="0.95" fill="#d62976" stroke="none" />
+          </g>
+        </>
+      ),
+    },
+    {
+      label: "Facebook",
+      href: import.meta.env.VITE_FACEBOOK_URL?.trim(),
+      icon: (
+        <path fill="#1877f2" d="M14.1 22v-8.9h3l.45-3.47H14.1V7.42c0-1 .28-1.69 1.73-1.69h1.85v-3.1a24.8 24.8 0 0 0-2.7-.13c-2.68 0-4.51 1.64-4.51 4.65v2.48H7.44v3.47h3.03V22z" />
+      ),
+    },
+    {
+      label: "Email",
+      href: contactEmail ? "mailto:" + contactEmail : undefined,
+      icon: (
+        <>
+          <path fill="#4285f4" d="M3 19.5h3.5V9L2 5.5v13a1 1 0 0 0 1 1z" />
+          <path fill="#34a853" d="M17.5 19.5H21a1 1 0 0 0 1-1v-13L17.5 9z" />
+          <path fill="#ea4335" d="m6.5 5 5.5 4.1L17.5 5v5L12 14.1 6.5 10z" />
+          <path fill="#c5221f" d="M2 5.5c0-1.7 2-2.7 3.4-1.7l1.1.8v5L2 6.25z" />
+          <path fill="#fbbc04" d="M22 5.5c0-1.7-2-2.7-3.4-1.7l-1.1.8v5L22 6.25z" />
+        </>
+      ),
+    },
+  ];
+  return (
+    <div className="about-socials" role="group" aria-label="Connect with Nizam">
+      {links.map(({ label, href, icon }) => {
+        const logo = <svg viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>;
+        return href ? (
+          <a key={label} href={href} aria-label={label} title={label}>{logo}</a>
+        ) : (
+          <span key={label} role="img" aria-label={label + " (link unavailable)"}>{logo}</span>
+        );
+      })}
+    </div>
+  );
+}
 const names = ["Home", ...services.map((s) => s.title), "About"];
 const ids = names.map((n) => n.toLowerCase().replaceAll(" ", "-"));
 function Wordmark() {
@@ -105,30 +165,6 @@ function Wordmark() {
     </span>
   );
 }
-function Emblem() {
-  return (
-    <svg
-      width="36"
-      height="36"
-      viewBox="-20 -20 40 40"
-      fill="none"
-      stroke="var(--gold)"
-      strokeWidth="1.45"
-      aria-hidden
-    >
-      {Array.from({ length: 12 }, (_, i) => (
-        <ellipse
-          key={i}
-          rx="5"
-          ry="10"
-          cy="-9"
-          transform={"rotate(" + 30 * i + ")"}
-        />
-      ))}
-    </svg>
-  );
-}
-
 function App() {
   const progress = useRef(0);
   const spirit = useSpirit();
@@ -137,7 +173,6 @@ function App() {
   const [active, setActive] = useState(0);
   const [menu, setMenu] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const [copied, setCopied] = useState(false);
   const portfolio = import.meta.env.BASE_URL + "portfolio/";
   function openPortfolio(event: React.MouseEvent<HTMLAnchorElement>) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
@@ -170,7 +205,6 @@ function App() {
   }
   function contact() {
     setMenu(false);
-    setCopied(false);
     dialog.current?.showModal();
   }
   function go(index: number) {
@@ -478,6 +512,7 @@ function App() {
                   <button className="talk" onClick={contact}>
                     Start a project <ArrowUpRight size={18} />
                   </button>
+                  <SocialLinks />
                 </>
               ) : (
                 <>
@@ -532,38 +567,24 @@ function App() {
       </main>
       <dialog
         ref={dialog}
+        className="contact-dialog"
         aria-labelledby="contact"
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current.close();
         }}
       >
-        <div className="p-8 sm:p-12">
+        <div className="contact-panel">
           <button
-            className="absolute top-5 right-5"
+            className="contact-close"
             aria-label="Close"
             onClick={() => dialog.current?.close()}
           >
-            <X />
+            <X size={18} aria-hidden="true" />
           </button>
-          <Emblem />
           <h2 id="contact">
             Let’s <em>talk.</em>
           </h2>
-          <p>Tell us about your project.</p>
-          <div className="mt-6 flex items-center justify-between gap-4">
-            <a href={"mailto:" + email}>
-              {email} <ArrowUpRight className="inline" size={18} />
-            </a>
-            <button
-              aria-label={copied ? "Copied" : "Copy email"}
-              onClick={async () => {
-                await navigator.clipboard.writeText(email);
-                setCopied(true);
-              }}
-            >
-              {copied ? <Check /> : <Copy size={18} />}
-            </button>
-          </div>
+          <ProjectInquiry email={contactEmail} />
         </div>
       </dialog>
     </>
