@@ -83,6 +83,19 @@ h1 span {
   text-transform: uppercase;
   white-space: nowrap;
 }
+#admin-login {
+  display: inline-block;
+  padding-inline-end: 0.35em;
+  text-decoration: none;
+}
+#admin-login:hover,
+#admin-login:focus-visible {
+  color: var(--purple);
+}
+#admin-login:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 #services {
   position: fixed;
   inset: 0;

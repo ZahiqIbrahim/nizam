@@ -38,6 +38,7 @@ jobs:
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           VITE_CONTACT_EMAIL: ${{ vars.VITE_CONTACT_EMAIL }}
+          VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL }}
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@v4

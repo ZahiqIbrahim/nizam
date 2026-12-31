@@ -6,6 +6,13 @@ import "../src/glass-buttons.css";
 import "./portfolio.css";
 import { setupGallery } from "./marketing";
 
+const adminLogin = document.querySelector<HTMLAnchorElement>("#admin-login")!;
+const adminUrl = import.meta.env.VITE_ADMIN_URL?.trim();
+if (adminUrl?.startsWith("https://")) {
+  adminLogin.href = adminUrl;
+  adminLogin.setAttribute("aria-label", "Portfolio admin sign-in");
+}
+
 const back = document.querySelector<HTMLAnchorElement>("#back")!;
 document.querySelectorAll(".projects > span").forEach((caption) => {
   caption.replaceChildren(...Array.from(caption.textContent!, (letter, i) => {
