@@ -9,7 +9,13 @@
         "caption": "A short campaign reel cuts between three colorways, from studio red to street white and back to black.",
         "image": "red.webp",
         "alt": "Red running shoe against a red backdrop",
-        "video": "color-shift.mp4"
+        "video": "color-shift.mp4",
+        "crop": {
+          "x": 50,
+          "y": 50,
+          "zoom": 1,
+          "fit": false
+        }
       },
       {
         "title": "Street Level",
@@ -135,7 +141,13 @@
         "title": "100K SOON",
         "caption": "Now on the verge of hitting 100K!",
         "image": "https://res.cloudinary.com/q2nhffhu/image/upload/v1798645397/nizam/image-a490b1e1-eff8-4a1f-a240-e4bb789be841.webp",
-        "alt": "img"
+        "alt": "img",
+        "crop": {
+          "x": 42,
+          "y": 0,
+          "zoom": 1.05,
+          "fit": false
+        }
       },
       {
         "title": "12 Million",
